@@ -91,6 +91,30 @@ summary{font-weight:700;cursor:pointer}
 .lector-controles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .lector-controles label{margin:0}
 input[type=range]{padding:0;accent-color:var(--verde)}
+.contador-lectura{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--rosa) 16%,var(--superficie));border:1px solid var(--rosa);border-radius:999px;padding:7px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:color-mix(in srgb,var(--rosa) 10%,var(--superficie));border:1px solid var(--borde);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font:700 24px Georgia,serif;color:var(--verde)}
+.stat span{color:var(--suave);font-size:14px}
+.barra-fila{display:grid;grid-template-columns:86px 1fr 76px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.barra-pista{height:18px;background:color-mix(in srgb,var(--borde) 55%,transparent);border-radius:999px;overflow:hidden}
+.barra-relleno{height:100%;min-width:0;border-radius:999px;background:linear-gradient(90deg,var(--rosa),var(--dorado))}
+.barra-fila b{text-align:right;font-variant-numeric:tabular-nums}
+.cal-cab{display:flex;align-items:center;gap:8px}
+.cal-cab h3{flex:1;text-align:center;margin:0;text-transform:capitalize}
+.cal-semana,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.cal-semana span{text-align:center;color:var(--suave);font-size:13px;font-weight:700}
+.cal-dia{position:relative;min-height:58px;padding:6px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;font-variant-numeric:tabular-nums}
+.cal-dia small{font-size:11px;color:var(--suave);line-height:1.1}
+.cal-dia .punto{width:7px;height:7px;border-radius:50%;background:var(--rosa);margin-top:2px}
+.cal-dia.hoy{border-color:var(--dorado);border-width:2px;font-weight:800}
+.cal-dia.sel{outline:3px solid var(--rosa);outline-offset:1px}
+.cal-dia.fuera{opacity:.35}
+.agenda-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--borde);border-radius:16px;padding:12px;margin:10px 0;background:var(--superficie)}
+.agenda-item>div{flex:1;min-width:0}
+.agenda-item.hecho{opacity:.62}
+.agenda-item.hecho b{text-decoration:line-through}
+@media(max-width:560px){.barra-fila{grid-template-columns:70px 1fr 64px}.cal-dia{min-height:50px}}
 @media(max-width:560px){.lector-frame{height:calc(100dvh - 220px);min-height:460px}.lector-texto{font-size:18px}.lector-bar{top:68px}nav.tabs{grid-template-columns:repeat(4,1fr)}nav.tabs button{font-size:13px}.logo{font-size:22px}}
 </style>
 </head>
@@ -116,9 +140,9 @@ const $=s=>document.querySelector(s);
 function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='className'||a==='textContent'||a==='value')e[a]=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e}
 const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
 const esc=s=>String(s??'');
-let user=null,acceso=null,view='explorar',source='Open Library',q='',results=[],msg='',turn=0,resenas=[],renderToken=0;
+let user=null,acceso=null,view='inicio',source='Open Library',q='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
-let db={libros:[],meta:12,prefs:{}};
+let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url));
 const cacheKey=()=>user?'librero_cartera_'+user.id:'librero_v1';
@@ -148,9 +172,138 @@ async function bajarNube(){
   if(local&&valid(local)&&(local._pendiente||(local._sync||0)>tNube)){db=local;sincronizadoEn=local._sync||0;pendiente=true;await subirNube()}
   else if(nube){db=nube;sincronizadoEn=tNube;pendiente=false;guardarLocal()}
   else if(local&&valid(local)){db=local;pendiente=true;await subirNube()}
-  if(!db.prefs)db.prefs={};
+  asegurarDatos();
   if(db.prefs.tema)aplicarTema(db.prefs.tema,false);
 }
+
+/* Lectura: agenda, contador de sesión y reportes (se guarda en db -> nube) */
+let calMes=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+let diaSel=null,reportePeriodo='dia';
+let sesionLectura=null,sesionTimer=null;
+function asegurarDatos(){
+  if(!db||typeof db!=='object')db={libros:[],meta:12,prefs:{}};
+  if(!Array.isArray(db.libros))db.libros=[];
+  if(!db.prefs)db.prefs={};
+  if(!db.lectura||typeof db.lectura!=='object')db.lectura={dias:{},agenda:[]};
+  if(!db.lectura.dias||typeof db.lectura.dias!=='object')db.lectura.dias={};
+  if(!Array.isArray(db.lectura.agenda))db.lectura.agenda=[];
+}
+const pad2=n=>String(n).padStart(2,'0');
+function fechaKey(d=new Date()){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function fechaDeKey(k){const[a,m,d]=k.split('-').map(Number);return new Date(a,m-1,d)}
+function sumarDias(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x}
+function inicioSemana(d=new Date()){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const dia=(x.getDay()+6)%7;return sumarDias(x,-dia)}
+function segundosDia(k){asegurarDatos();return Math.max(0,Number(db.lectura.dias[k])||0)}
+function segundosEntre(desde,hasta){let t=0;for(let d=new Date(desde);d<=hasta;d=sumarDias(d,1))t+=segundosDia(fechaKey(d));return t}
+function totalesLectura(){
+  const hoy=new Date(),lun=inicioSemana(hoy);
+  return{
+    hoy:segundosDia(fechaKey(hoy)),
+    semana:segundosEntre(lun,sumarDias(lun,6)),
+    mes:segundosEntre(new Date(hoy.getFullYear(),hoy.getMonth(),1),new Date(hoy.getFullYear(),hoy.getMonth()+1,0)),
+    ano:segundosEntre(new Date(hoy.getFullYear(),0,1),new Date(hoy.getFullYear(),11,31))
+  };
+}
+function formatoDuracion(seg){
+  seg=Math.round(seg||0);
+  if(seg<60)return seg+' s';
+  const min=Math.round(seg/60);
+  if(min<60)return min+' min';
+  const h=Math.floor(min/60),r=min%60;
+  return h+' h'+(r?' '+r+' min':'');
+}
+function formatoReloj(seg){
+  seg=Math.max(0,Math.floor(seg||0));
+  const h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+  return (h?h+':'+pad2(m):pad2(m))+':'+pad2(s);
+}
+function seriesReporte(){
+  const hoy=new Date(),fmt=d=>d.toLocaleDateString('es-MX',{weekday:'short'}).replace('.','')+' '+d.getDate();
+  if(reportePeriodo==='dia')return Array.from({length:7},(_,i)=>{const d=sumarDias(hoy,i-6);return{label:fmt(d),seg:segundosDia(fechaKey(d))}});
+  if(reportePeriodo==='semana'){const lun=inicioSemana(hoy);return Array.from({length:7},(_,i)=>{const d=sumarDias(lun,i);return{label:fmt(d),seg:segundosDia(fechaKey(d))}})}
+  if(reportePeriodo==='mes')return Array.from({length:6},(_,i)=>{
+    const ini=new Date(hoy.getFullYear(),hoy.getMonth()-5+i,1),fin=new Date(ini.getFullYear(),ini.getMonth()+1,0);
+    return{label:ini.toLocaleDateString('es-MX',{month:'short'}).replace('.','')+' '+String(ini.getFullYear()).slice(2),seg:segundosEntre(ini,fin)};
+  });
+  return Array.from({length:12},(_,m)=>{
+    const ini=new Date(hoy.getFullYear(),m,1),fin=new Date(hoy.getFullYear(),m+1,0);
+    return{label:ini.toLocaleDateString('es-MX',{month:'short'}).replace('.',''),seg:segundosEntre(ini,fin)};
+  });
+}
+const TITULO_REPORTE={dia:'Últimos 7 días',semana:'Esta semana (lunes a domingo)',mes:'Últimos 6 meses',ano:'Meses de este año'};
+function graficaReporte(){
+  const serie=seriesReporte(),max=Math.max(1,...serie.map(x=>x.seg));
+  if(!serie.some(x=>x.seg>0))return el('p',{textContent:'Todavía no registras lectura en este periodo. Abre un libro y tu contador empezará solo. 📖'});
+  return el('div',{},...serie.map(x=>el('div',{className:'barra-fila'},
+    el('span',{textContent:x.label}),
+    el('div',{className:'barra-pista'},el('div',{className:'barra-relleno',style:'width:'+Math.max(x.seg?3:0,Math.round(x.seg/max*100))+'%'})),
+    el('b',{textContent:formatoDuracion(x.seg)}))));
+}
+function seccionReportes(){
+  const t=totalesLectura();
+  const stat=(valor,etiqueta)=>el('div',{className:'stat'},el('b',{textContent:formatoDuracion(valor)}),el('span',{textContent:etiqueta}));
+  return el('section',{className:'card'},
+    el('p',{className:'eyebrow',textContent:'Reportes de lectura'}),
+    el('h2',{textContent:'Cuánto lees 📊'}),
+    el('div',{className:'stats'},stat(t.hoy,'Hoy'),stat(t.semana,'Esta semana'),stat(t.mes,'Este mes'),stat(t.ano,'Este año')),
+    el('div',{className:'acts'},...[['dia','Día'],['semana','Semana'],['mes','Mes'],['ano','Año']].map(([k,n])=>
+      btn(n,()=>{reportePeriodo=k;render()},reportePeriodo===k?'on pill':'pill'))),
+    el('h3',{textContent:TITULO_REPORTE[reportePeriodo]}),
+    graficaReporte(),
+    el('p',{style:'color:var(--suave)',textContent:'Tu tiempo se cuenta solo mientras lees dentro de LiterIA y se guarda en tu cuenta.'}));
+}
+/* Contador de sesión: empieza al entrar a leer, se pausa si sales de la app */
+function pintarContador(){
+  const c=$('#contadorSesion');if(!c||!sesionLectura)return;
+  c.textContent='⏱ '+formatoReloj(sesionLectura.segSesion)+' esta sesión · Hoy '+formatoDuracion(segundosDia(fechaKey())+sesionLectura.pendiente);
+}
+function flushSesion(){
+  if(!sesionLectura||sesionLectura.pendiente<1)return;
+  asegurarDatos();
+  const k=fechaKey();
+  db.lectura.dias[k]=(Number(db.lectura.dias[k])||0)+sesionLectura.pendiente;
+  sesionLectura.pendiente=0;
+  save();
+}
+function tickSesion(forzar=false){
+  if(!sesionLectura)return;
+  const ahora=Date.now();
+  if(!sesionLectura.pausado&&view==='lector'&&(forzar||document.visibilityState==='visible')){
+    const delta=Math.min(5,Math.max(0,(ahora-sesionLectura.ultimoTick)/1000));
+    sesionLectura.segSesion+=delta;sesionLectura.pendiente+=delta;
+    if(ahora-sesionLectura.ultimoFlush>=15000){sesionLectura.ultimoFlush=ahora;flushSesion()}
+  }
+  sesionLectura.ultimoTick=ahora;
+  pintarContador();
+}
+function iniciarSesionLectura(libro){
+  finalizarSesion();
+  sesionLectura={libro:libro?.title||'',segSesion:0,pendiente:0,pausado:false,ultimoTick:Date.now(),ultimoFlush:Date.now()};
+  clearInterval(sesionTimer);sesionTimer=setInterval(tickSesion,1000);
+}
+function finalizarSesion(){
+  if(!sesionLectura)return;
+  tickSesion();flushSesion();
+  sesionLectura=null;clearInterval(sesionTimer);sesionTimer=null;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!sesionLectura)return;
+  if(document.visibilityState==='hidden'){tickSesion(true);flushSesion();guardarLocal()}
+  sesionLectura.ultimoTick=Date.now();
+});
+window.addEventListener('beforeunload',()=>{if(sesionLectura){tickSesion(true);flushSesion();guardarLocal()}});
+function contadorLector(){
+  const pausa=btn(sesionLectura?.pausado?'▶ Reanudar':'⏸ Pausar',()=>{
+    if(!sesionLectura)return;
+    if(sesionLectura.pausado){sesionLectura.pausado=false;sesionLectura.ultimoTick=Date.now();pausa.textContent='⏸ Pausar'}
+    else{tickSesion();flushSesion();sesionLectura.pausado=true;pausa.textContent='▶ Reanudar'}
+    pintarContador();
+  },'pill');
+  return el('div',{className:'acts'},
+    el('span',{className:'contador-lectura',id:'contadorSesion',textContent:'⏱ 00:00 esta sesión'}),
+    pausa);
+}
+
 const E=encodeURIComponent;
 const get=async(u,{timeout=30000,signal}={})=>{const c=new AbortController();let vencio=false;const t=setTimeout(()=>{vencio=true;c.abort()},timeout);const alAbortar=()=>c.abort();if(signal){if(signal.aborted)c.abort();else signal.addEventListener('abort',alAbortar,{once:true})}try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('http');return await r.json()}catch(e){if(vencio){const x=new Error('timeout');x.name='TimeoutError';throw x}throw e}finally{clearTimeout(t);if(signal)signal.removeEventListener('abort',alAbortar)}};
 const getText=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.text()}finally{clearTimeout(t)}};
@@ -215,21 +368,21 @@ function legal(tipo){
   if(tipo==='privacidad'){
     c.replaceChildren(el('h2',{textContent:'Aviso de Privacidad de LiterIA'}),
     p('Responsable: AppIA.'),
-    h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, meta anual, tema y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
+    h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, meta anual, tu agenda y tiempo de lectura, tema y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
     h('Los libros y las fuentes abiertas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. Al tocar Leer, el libro se abre dentro de LiterIA: traemos el texto o el visor de cada fuente sin redirigirte a otra página. Esas fuentes reciben la petición de lectura y pueden tratar tus datos conforme a su propio aviso. La disponibilidad y los derechos de cada libro dependen de cada fuente y de tu país.'),
     h('Para qué usamos tus datos'),p('Para darte acceso, activar tu suscripción, respaldar tu biblioteca en la nube y sincronizarla entre tus dispositivos, mostrar tu reseña solo si autorizas publicarla y atender soporte.'),
     h('No vendemos tus datos'),p('No vendemos tu información. Usamos solo los proveedores necesarios para operar LiterIA: alojamiento, autenticación y respaldo en la nube, y Mercado Pago para los pagos.'),
-    h('Tu información es tuya'),p('Puedes descargar el respaldo de tu biblioteca en JSON cuando quieras desde Mi biblioteca. No nos quedamos con tu información.'),
+    h('Tu información es tuya'),p('Puedes descargar el respaldo de tu estante en JSON cuando quieras desde Mi estante. No nos quedamos con tu información.'),
     h('Tus derechos'),p('Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición, revocar tu consentimiento y pedir la eliminación de tu cuenta y tus datos desde el botón Soporte. Te recomendamos descargar tu información antes de pedir la eliminación.'),
     h('Cambios'),p('Si este aviso cambia, lo publicaremos dentro de LiterIA.'),
     el('div',{className:'acts'},soporte,cerrar));
   }else{
     c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de LiterIA'}),
     p('Responsable: AppIA. Al crear tu cuenta aceptas estos Términos y el Aviso de Privacidad.'),
-    h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
+    h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu estante, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
     h('Precio y suscripción'),p('La suscripción cuesta $79 MXN al mes o $699 MXN al año. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
     h('Los libros son de fuentes externas gratuitas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. El precio es por la app, no por los libros. La disponibilidad y los derechos de cada obra dependen de cada fuente y de tu país; AppIA no garantiza que un libro siga disponible ni que sea de dominio público en tu país.'),
-    h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar el respaldo de tu biblioteca desde Mi biblioteca.'),
+    h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar el respaldo de tu estante desde Mi estante.'),
     h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses LiterIA para spam ni para actividades ilícitas.'),
     h('Tu contenido y propiedad intelectual'),p('Tu biblioteca, tus notas y tu reseña son tuyos. El nombre LiterIA, su diseño y sus textos pertenecen a AppIA; puedes usarlos mientras tu suscripción esté vigente.'),
     h('Responsabilidades'),p('LiterIA organiza tu lectura; no es una librería ni vende libros. AppIA no es parte de tu relación con las fuentes externas.'),
@@ -291,9 +444,9 @@ function landing(){
     el('div',{className:'grid'},
       tarjetaFuncion('explorar','Explorar','Busca por título, autor o tema en catálogos abiertos.'),
       tarjetaFuncion('fuentes','Tres fuentes abiertas','Project Gutenberg, Open Library y Wikisource.'),
-      tarjetaFuncion('biblioteca','Mi biblioteca','Por leer, leyendo y leídos, con tu avance.'),
-      tarjetaFuncion('meta','Meta de lectura','Tu meta del año y cuánto llevas.'),
-      tarjetaFuncion('notas','Mis notas','Lo que te dejó cada libro, guardado.'),
+      tarjetaFuncion('biblioteca','Mi estante','Por leer, leyendo y leídos, con tu avance.'),
+      tarjetaFuncion('meta','Agenda de lectura','Tu calendario para agendar tus momentos de lectura.'),
+      tarjetaFuncion('notas','Reportes','Cuánto lees al día, a la semana, al mes y al año.'),
       tarjetaFuncion('nube','Respaldo en la nube','Tu biblioteca en tu cuenta, en tu teléfono.')),
     el('section',{className:'card',style:'text-align:center'},
       el('p',{className:'eyebrow',textContent:'Precio'}),
@@ -312,12 +465,12 @@ function landing(){
       el('p',{className:'eyebrow',textContent:'Preguntas frecuentes'}),
       el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de LiterIA es por la app que los descubre y organiza tu biblioteca.'})),
       el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
-      el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi biblioteca, con Descargar respaldo.'})),
+      el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi estante, con Descargar respaldo.'})),
       el('details',{},el('summary',{textContent:'¿Necesito internet para leer?'}),el('p',{textContent:'Para explorar y leer sí, pero todo se abre aquí dentro de LiterIA, sin salir a otra página.'}))),
     el('section',{className:'card',style:'text-align:center'},
       el('p',{className:'eyebrow',textContent:'Soporte'}),
       el('h2',{textContent:'Estamos para ayudarte, lectora'}),
-      el('p',{textContent:'¿Pagaste con otro correo y no se activó tu acceso? ¿Dudas con tu cuenta o tu biblioteca? Escríbenos.'}),
+      el('p',{textContent:'¿Pagaste con otro correo y no se activó tu acceso? ¿Dudas con tu cuenta o tu estante? Escríbenos.'}),
       el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'})));
   pie();
 }
@@ -405,7 +558,7 @@ function editBook(b){
       btn('Guardar',()=>{b.status=st.value;b.pct=st.value==='Leído'?100:Math.min(100,Math.max(0,+pct.value||0));
         if(st.value==='Leído')b.done=b.done||new Date().getFullYear();else delete b.done;
         b.note=note.value;save();d.close();render()},'primario'),
-      btn('Quitar de mi biblioteca',()=>{db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
+      btn('Quitar de mi estante',()=>{db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
       btn('Cerrar',()=>d.close())));
   d.showModal();
 }
@@ -417,10 +570,10 @@ function bookCard(b){
   }
   return el('div',{className:'book'},cover,el('div',{},
     el('b',{textContent:b.title}),el('div',{textContent:b.author||''}),
-    ...(mine&&view==='biblioteca'?[el('small',{textContent:(mine.status||'Por leer')+' · '+(mine.pct||0)+'%'}),el('progress',{max:100,value:mine.pct||0})]:[]),
+    ...(mine&&(view==='biblioteca'||view==='inicio')?[el('small',{textContent:(mine.status||'Por leer')+' · '+(mine.pct||0)+'%'}),el('progress',{max:100,value:mine.pct||0})]:[]),
     el('div',{className:'acts'},
       btn('Leer',()=>abrirLector(mine||b),'primario'),
-      mine?btn(view==='biblioteca'?'Editar':'✓ Guardado',()=>editBook(mine))
+      mine?btn((view==='biblioteca'||view==='inicio')?'Editar':'✓ Guardado',()=>editBook(mine))
           :btn('+ Guardar',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
 }
 
@@ -447,24 +600,27 @@ function parrafosDe(t){
   return t.replace(/\r\n?/g,'\n').split(/\n{2,}/).map(x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>1);
 }
 function abrirLector(b){
-  lectorRegreso=(view==='biblioteca'||view==='explorar')?view:'explorar';
+  lectorRegreso=['inicio','biblioteca','explorar'].includes(view)?view:'inicio';
   lectorScroll=window.scrollY||0;
   const mine=db.libros.find(x=>x.url===b.url);
   lector=mine||b;
   if(mine&&(mine.status||'Por leer')==='Por leer'){mine.status='Leyendo';save()}
+  iniciarSesionLectura(lector);
   view='lector';render();window.scrollTo(0,0);
 }
 function cerrarLector(){
+  finalizarSesion();
   lectorToken++;view=lectorRegreso;lector=null;render();
   requestAnimationFrame(()=>window.scrollTo(0,lectorScroll));
 }
 function volverInicio(){
-  lectorToken++;lector=null;view='explorar';render();
+  finalizarSesion();
+  lectorToken++;lector=null;view='inicio';render();
   requestAnimationFrame(()=>window.scrollTo(0,0));
 }
 function botonVolverInicio(){
   const b=btn('← Volver / Inicio',volverInicio,'primario volver-inicio');
-  b.setAttribute('aria-label','Volver al inicio, a Explorar');
+  b.setAttribute('aria-label','Volver al inicio');
   return b;
 }
 function controlesLector(){
@@ -473,7 +629,7 @@ function controlesLector(){
     return el('section',{className:'card'},
       el('h3',{textContent:'Guárdalo para llevar tu avance'}),
       el('p',{textContent:'Al guardarlo podrás marcar tu avance y escribir tus notas sin salir del lector.'}),
-      btn('+ Guardar en mi biblioteca',()=>{const nuevo={...lector,status:'Leyendo',pct:0,note:''};db.libros.push(nuevo);lector=nuevo;save();render()},'primario'));
+      btn('+ Guardar en mi estante',()=>{const nuevo={...lector,status:'Leyendo',pct:0,note:''};db.libros.push(nuevo);lector=nuevo;save();render()},'primario'));
   }
   const estado=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
   estado.value=mine.status||'Leyendo';
@@ -617,10 +773,101 @@ function vistaLector(){
         el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
       btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill'),
       btn('A+',()=>{lectorFuente=Math.min(24,lectorFuente+1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill')),
+    contadorLector(),
     contenedor,
     controlesLector()];
-  requestAnimationFrame(()=>cargarLector(contenedor));
+  requestAnimationFrame(()=>{pintarContador();cargarLector(contenedor)});
   return nodos;
+}
+
+
+function agendaOrdenada(){asegurarDatos();return[...db.lectura.agenda].sort((a,b)=>(a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')))}
+function itemAgenda(a,conFecha=false){
+  const fechaTxt=conFecha?fechaDeKey(a.fecha).toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})+' · ':'';
+  return el('div',{className:'agenda-item'+(a.hecho?' hecho':'')},
+    el('div',{},el('b',{textContent:fechaTxt+(a.hora?a.hora+' · ':'')+(a.titulo||'Lectura')}),
+      el('div',{style:'color:var(--suave)',textContent:(a.minutos?a.minutos+' min':'')+(a.nota?' · '+a.nota:'')})),
+    btn(a.hecho?'↩':'✓',()=>{a.hecho=!a.hecho;save();render()},'pill'),
+    btn('Borrar',()=>{db.lectura.agenda=db.lectura.agenda.filter(x=>x!==a);save();render()},'pill'));
+}
+function seccionAgenda(){
+  asegurarDatos();
+  if(!diaSel)diaSel=fechaKey();
+  const ano=calMes.getFullYear(),mes=calMes.getMonth();
+  const primero=new Date(ano,mes,1),iniCal=inicioSemana(primero);
+  const dias=Array.from({length:42},(_,i)=>sumarDias(iniCal,i));
+  const agendaPorDia={};
+  db.lectura.agenda.forEach(a=>{(agendaPorDia[a.fecha]=agendaPorDia[a.fecha]||[]).push(a)});
+  const celdas=dias.map(d=>{
+    const k=fechaKey(d),seg=segundosDia(k),items=agendaPorDia[k]||[];
+    const intensidad=seg?Math.min(55,18+Math.round(seg/60)):0;
+    const b=btn('',()=>{diaSel=k;render()},
+      'cal-dia'+(k===fechaKey()?' hoy':'')+(k===diaSel?' sel':'')+(d.getMonth()!==mes?' fuera':''));
+    if(intensidad)b.style.background='color-mix(in srgb,var(--rosa) '+intensidad+'%,var(--superficie))';
+    b.append(el('span',{textContent:d.getDate()}));
+    if(seg)b.append(el('small',{textContent:formatoDuracion(seg)}));
+    if(items.length)b.append(el('span',{className:'punto',title:items.length+' en tu agenda'}));
+    b.setAttribute('aria-label',d.toLocaleDateString('es-MX',{day:'numeric',month:'long'})+(seg?', leíste '+formatoDuracion(seg):'')+(items.length?', '+items.length+' en tu agenda':''));
+    return b;
+  });
+  const sel=fechaDeKey(diaSel),delDia=agendaOrdenada().filter(a=>a.fecha===diaSel);
+  const proximas=agendaOrdenada().filter(a=>a.fecha>=fechaKey()&&!a.hecho).slice(0,5);
+  const fFecha=el('input',{type:'date',value:diaSel});
+  const fHora=el('input',{type:'time',value:'20:00'});
+  const fMin=el('input',{type:'number',min:5,step:5,value:30});
+  const fLibro=el('select',{},new Option('Lectura libre',''),
+    ...db.libros.filter(b=>(b.status||'Por leer')!=='Leído').map(b=>new Option(b.title,b.title)));
+  const fNota=el('input',{type:'text',placeholder:'Nota (opcional): capítulo, club, antes de dormir…'});
+  return el('section',{className:'card'},
+    el('p',{className:'eyebrow',textContent:'Agenda de lectura'}),
+    el('div',{className:'cal-cab'},
+      btn('‹',()=>{calMes=new Date(ano,mes-1,1);render()},'pill'),
+      el('h3',{textContent:primero.toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),
+      btn('›',()=>{calMes=new Date(ano,mes+1,1);render()},'pill')),
+    el('div',{className:'cal-semana'},...['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>el('span',{textContent:d}))),
+    el('div',{className:'cal-grid'},...celdas),
+    el('p',{style:'color:var(--suave)',textContent:'El color marca cuánto leíste ese día y el punto, que tienes lectura agendada.'}),
+    el('h3',{textContent:sel.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),
+    el('p',{textContent:segundosDia(diaSel)?'Leíste '+formatoDuracion(segundosDia(diaSel))+' este día. 📖':'Este día aún no registras lectura.'}),
+    ...(delDia.length?delDia.map(a=>itemAgenda(a)):[el('p',{style:'color:var(--suave)',textContent:'Sin lectura agendada este día.'})]),
+    el('h3',{textContent:'Agendar lectura'}),
+    el('label',{},'Fecha',fFecha),
+    el('label',{},'Hora',fHora),
+    el('label',{},'Minutos',fMin),
+    el('label',{},'Libro',fLibro),
+    el('label',{},'Nota',fNota),
+    el('div',{className:'acts'},btn('+ Agendar',()=>{
+      if(!fFecha.value){alert('Elige una fecha.');fFecha.focus();return}
+      asegurarDatos();
+      db.lectura.agenda.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),
+        fecha:fFecha.value,hora:fHora.value||'',minutos:Math.max(5,+fMin.value||30),
+        titulo:fLibro.value||'Lectura',nota:fNota.value.trim(),hecho:false});
+      diaSel=fFecha.value;calMes=new Date(fechaDeKey(diaSel).getFullYear(),fechaDeKey(diaSel).getMonth(),1);
+      save();render();
+    },'primario')),
+    ...(proximas.length?[el('h3',{textContent:'Próximas lecturas'}),...proximas.map(a=>itemAgenda(a,true))]:[]));
+}
+function vistaInicio(){
+  asegurarDatos();
+  const nombre=(db.prefs.perfil?.nombre||user.user_metadata?.nombre||'').trim().split(' ')[0];
+  const leyendo=db.libros.filter(b=>(b.status||'')==='Leyendo');
+  const year=new Date().getFullYear();
+  const read=db.libros.filter(b=>b.done===year).length;
+  return [
+    el('section',{className:'card'},
+      el('h2',{textContent:nombre?'Hola, '+nombre+' 👋':'Hola 👋'}),
+      el('p',{textContent:'¿Qué vas a leer hoy?'}),
+      el('p',{textContent:'Meta '+year+': '+read+' de '+(db.meta||12)+' libros leídos'}),
+      el('progress',{max:db.meta||12,value:read}),
+      el('div',{className:'acts'},
+        btn('Explorar libros',()=>{view='explorar';render()},'primario'),
+        btn('Mi estante',()=>{view='biblioteca';render()}))),
+    seccionAgenda(),
+    seccionReportes(),
+    el('section',{className:'card'},
+      el('h2',{textContent:'Seguir leyendo'}),
+      ...(leyendo.length?leyendo.map(bookCard)
+        :[el('p',{textContent:'Aún no tienes un libro en curso. Elige uno en Explorar o en Mi estante y tu contador empezará al abrirlo.'})]))];
 }
 
 function vistaExplorar(){
@@ -649,11 +896,11 @@ function vistaBiblioteca(){
     try{const o=JSON.parse(await file.files[0].text());if(!valid(o))throw 0;
       if(confirm('Esto reemplaza tu biblioteca. ¿Continuar?')){db={...db,...o};save();render()}
     }catch(e){alert('Ese archivo no es un respaldo válido.')}}});
-  return [el('h2',{textContent:'Mi biblioteca'}),
+  return [el('h2',{textContent:'Mi estante'}),
     el('section',{className:'card'},el('label',{},'Meta '+year+': '+read+' de '+(db.meta||12)+' libros leídos',
       el('progress',{max:db.meta||12,value:read}),'Mi meta del año',meta)),
     el('label',{},'Filtrar por estado',filtro),
-    ...(lista.length?lista.map(bookCard):[el('p',{textContent:db.libros.length?'Ningún libro en ese estado.':'Guarda libros desde Explorar y aparecerán aquí.'})]),
+    ...(lista.length?lista.map(bookCard):[el('p',{textContent:db.libros.length?'Ningún libro en ese estado.':'Guarda libros desde Explorar y aparecerán en tu estante.'})]),
     el('div',{className:'acts'},btn('Descargar respaldo',()=>descargar('literia.json',JSON.stringify(db,null,2)))),
     el('label',{},'Restaurar respaldo',file)];
 }
@@ -686,7 +933,7 @@ async function vistaPerfil(token,cabecera=[]){
       el('div',{className:'acts'},btn('Guardar perfil',()=>{
         if(!nombre.value.trim()){alert('Escribe tu nombre.');nombre.focus();return}
         db.prefs.perfil={...db.prefs.perfil,nombre:nombre.value.trim(),ciudad:ciudad.value.trim()};
-        save();view='explorar';render();
+        save();view='inicio';render();
       },'primario'))),
     el('section',{className:'card'},el('h3',{textContent:'Mi suscripción'}),suscripcion,
       el('div',{className:'acts'},
@@ -728,8 +975,9 @@ async function vistaPerfil(token,cabecera=[]){
   }
   pintarResena();
 }
-const iconos={explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="12"/><path d="M30 30l11 11" stroke="#c9a24b" stroke-linecap="round"/></svg>',
-biblioteca:svgLibro,
+const iconos={inicio:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22 24 8l16 14"/><path d="M13 20v20h22V20"/><path d="M24 34c-2.4-2-5-2.6-8-2.4V24c3-.2 5.6.4 8 2.4 2.4-2 5-2.6 8-2.4v7.6c-3-.2-5.6.4-8 2.4Z" stroke="#e58aa5"/></svg>',
+explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="12"/><path d="M30 30l11 11" stroke="#c9a24b" stroke-linecap="round"/></svg>',
+biblioteca:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 14h34M7 36h34" stroke="#c9a24b"/><path d="M13 14v22M20 14v22M28 14l4 22M38 14v22"/><path d="M13 20h7M28.8 20l1.4 7" stroke="#e58aa5"/></svg>',
 perfil:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="16" r="8"/><path d="M8 42c3-9 9-13 16-13s13 4 16 13" stroke="#e58aa5"/></svg>'};
 function render(){
   const token=++renderToken;
@@ -737,40 +985,38 @@ function render(){
   $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=false;
   const nombre=(db.prefs.perfil?.nombre||user.user_metadata?.nombre||'').trim().split(' ')[0];
   const tabs=el('nav',{className:'tabs'},
-    ...[['explorar','Explorar'],['biblioteca','Mi biblioteca'],['perfil','Perfil']].map(([k,t])=>{
-      const b=btn('',()=>{view=k;render()},k===view?'on':'');
+    ...[['inicio','Inicio'],['explorar','Explorar'],['biblioteca','Mi estante'],['perfil','Perfil']].map(([k,t])=>{
+      const b=btn('',()=>{if(view==='lector')finalizarSesion();view=k;render()},k===view?'on':'');
       b.innerHTML=iconos[k]+'<span>'+t+'</span>';return b;
     }));
-  tabs.style.gridTemplateColumns='repeat(3,1fr)';
-  const saludo=view==='explorar'?el('section',{className:'card'},
-    el('h2',{textContent:nombre?'Hola, '+nombre+' 👋':'Hola 👋'}),
-    el('p',{textContent:'¿Qué vas a leer hoy?'})):null;
-  const cuerpo=view==='lector'&&lector?vistaLector():view==='explorar'?vistaExplorar():view==='biblioteca'?vistaBiblioteca():[];
+  tabs.style.gridTemplateColumns='repeat(4,1fr)';
+  const cuerpo=view==='lector'&&lector?vistaLector():view==='inicio'?vistaInicio():view==='explorar'?vistaExplorar():view==='biblioteca'?vistaBiblioteca():[];
   const guardado=el('div',{id:'guardado'});
-  $('#m').replaceChildren(guardado,...(view==='lector'?[]:[tabs]),...(saludo?[saludo]:[]),...cuerpo);
+  $('#m').replaceChildren(guardado,...(view==='lector'?[]:[tabs]),...cuerpo);
   if(view==='perfil')vistaPerfil(token,[guardado,tabs]);
   pie();
   if(view==='explorar'&&!results.length&&!msg)search();
 }
 $('#salirBtn').onclick=async()=>{
+  finalizarSesion();
   await subirNube();
   try{localStorage.removeItem(cacheKey())}catch(e){}
-  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{}};results=[];msg='';
+  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]}};view='inicio';results=[];msg='';
   await cargarResenas();landing();
 };
 /* Asistente: buhita lectora, sin IA externa */
 function abrirAsistente(){
   const d=$('#d');d.className='';
-  const buscar=el('input',{type:'search',placeholder:'Busca un módulo o un libro de tu biblioteca'});
+  const buscar=el('input',{type:'search',placeholder:'Busca un módulo o un libro de tu estante'});
   const resultados=el('div',{});
-  const modulos=[['explorar','Explorar','Descubre libros nuevos'],['biblioteca','Mi biblioteca','Tus libros y tu meta'],['perfil','Perfil','Tu cuenta y tu suscripción']];
+  const modulos=[['inicio','Inicio','Tu agenda y tus reportes de lectura'],['explorar','Explorar','Descubre libros nuevos'],['biblioteca','Mi estante','Tus libros y tu meta'],['perfil','Perfil','Tu cuenta y tu suscripción']];
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   function pintar(){
     const t=norm(buscar.value.trim());
     const mods=modulos.filter(([k,n,des])=>!t||norm(n+' '+des).includes(t));
     const libros=db.libros.filter(b=>!t||norm(b.title+' '+(b.author||'')).includes(t)).slice(0,8);
     resultados.replaceChildren(
-      ...mods.map(([k,n,des])=>el('div',{className:'card'},el('b',{textContent:n}),el('p',{textContent:des}),btn('Abrir ›',()=>{view=k;d.close();render()}))),
+      ...mods.map(([k,n,des])=>el('div',{className:'card'},el('b',{textContent:n}),el('p',{textContent:des}),btn('Abrir ›',()=>{if(view==='lector')finalizarSesion();view=k;d.close();render()}))),
       ...libros.map(b=>el('div',{className:'card'},el('b',{textContent:b.title}),el('p',{textContent:b.author||''}),
         el('div',{className:'acts'},btn('Leer',()=>{d.close();abrirLector(b)},'primario'),btn('Editar',()=>{d.close();editBook(b)})))));
     if(!mods.length&&!libros.length)resultados.replaceChildren(el('p',{textContent:'Sin resultados. Prueba con otra palabra.'}));
@@ -790,9 +1036,9 @@ function abrirAsistente(){
       btn('Copiar mensaje',async()=>{try{await navigator.clipboard.writeText(texto.value);alert('Mensaje copiado ✓')}catch(e){texto.select()}}),
       el('a',{className:'btn primario',href:'https://wa.me/?text='+E(texto.value),target:'_blank',rel:'noopener',textContent:'Enviar por WhatsApp',onclick:e=>{e.currentTarget.href='https://wa.me/?text='+E(texto.value)}})),
     el('h3',{textContent:'Preguntas frecuentes'}),
-    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar” y aparecerá en Mi biblioteca.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar” y aparecerá en Mi estante.'})),
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
-    el('details',{},el('summary',{textContent:'¿Mi biblioteca se guarda sola?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
+    el('details',{},el('summary',{textContent:'¿Mi estante se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
     el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
     el('div',{className:'acts'},
       el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Hablar con Soporte'}),
