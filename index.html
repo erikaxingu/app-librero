@@ -149,8 +149,10 @@ const SUPABASE_URL='https://zyqpdvktmkwxwnrlsdkz.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5cXBkdmt0bWt3eHducmxzZGt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NjA0NjUsImV4cCI6MjExNDEzNjQ2NX0._-sVyBGjlvqU6nRmJ3WfM2HBz_nOYRuxMIZDTVCb2Ss';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const SOPORTE='https://wa.me/529995379406?text='+encodeURIComponent('Hola, necesito soporte con LiterIA');
-const PAGO_MENSUAL=''; // Enlace Mercado Pago $79 MXN/mes: pendiente de Erika
-const PAGO_ANUAL='';   // Enlace Mercado Pago $699 MXN/año: pendiente de Erika
+const PAGO_MENSUAL=''; // Enlace Mercado Pago $69 MXN/mes: pendiente de Erika
+const PAGO_ANUAL='';   // Enlace Mercado Pago $599 MXN/año: pendiente de Erika
+const PAGO_FUNDADOR=''; // Enlace Mercado Pago $39 MXN/mes fundadora (primeras 50): pendiente de Erika
+const CODIGO_FUNDADOR='FUNDADORA50'; // Código que se comparte a las primeras 50 fundadoras; al canjearlo aparece el pago de $39
 const $=s=>document.querySelector(s);
 function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='className'||a==='textContent'||a==='value')e[a]=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e}
 const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
@@ -406,7 +408,7 @@ function legal(tipo){
     c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de LiterIA'}),
     p('Responsable: AppIA. Al crear tu cuenta aceptas estos Términos y el Aviso de Privacidad.'),
     h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu librero, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
-    h('Precio y suscripción'),p('La suscripción cuesta $79 MXN al mes o $699 MXN al año. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
+    h('Precio y suscripción'),p('La suscripción cuesta $69 MXN al mes o $599 MXN al año. Precio fundador: las primeras 50 usuarias que canjeen su código de fundadora pagan $39 MXN al mes; agotados los 50 lugares de fundadora, aplica el precio normal. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
     h('Los libros son de fuentes externas gratuitas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. El precio es por la app, no por los libros. La disponibilidad y los derechos de cada obra dependen de cada fuente y de tu país; AppIA no garantiza que un libro siga disponible ni que sea de dominio público en tu país.'),
     h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar el respaldo de tu librero desde Mi librero.'),
     h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses LiterIA para spam ni para actividades ilícitas.'),
@@ -425,6 +427,30 @@ function pie(){
       btn('Términos',()=>legal('terminos'),'pill'),
       el('a',{className:'btn pill',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'Soporte'})),
     el('p',{textContent:'Creado por AppIA - 2026 © Todos los derechos reservados.'}));
+}
+/* Precio fundador: primeras 50 lectoras con código pagan $39 MXN/mes.
+   Al canjear el código válido aparece el enlace de pago fundador (placeholder hasta que Erika lo mande). */
+function seccionFundador(){
+  const codigo=el('input',{type:'text',placeholder:'Tu código de fundadora',autocomplete:'off',autocapitalize:'characters',spellcheck:'false','aria-label':'Código de fundadora'});
+  const resultado=el('div',{'aria-live':'polite'});
+  const form=el('form',{onsubmit:e=>{
+    e.preventDefault();
+    const cod=codigo.value.trim().toUpperCase().replace(/[\s-]/g,'');
+    if(!cod){resultado.replaceChildren(el('p',{textContent:'Escribe tu código de fundadora.'}));codigo.focus();return}
+    if(cod!==CODIGO_FUNDADOR){resultado.replaceChildren(el('p',{textContent:'Ese código no es válido. Revísalo letra por letra e inténtalo de nuevo.'}));return}
+    resultado.replaceChildren(
+      el('p',{textContent:'¡Código válido! 🎉 Tu precio de fundadora es $39 MXN al mes. Paga con el mismo correo de tu cuenta y tu acceso se activa solo.'}),
+      PAGO_FUNDADOR
+        ?el('a',{className:'btn primario',href:PAGO_FUNDADOR,target:'_blank',rel:'noopener',textContent:'Pagar fundadora $39'})
+        :el('p',{textContent:'El enlace de pago fundador está en preparación: escríbenos a soporte y te lo compartimos.'}));
+  }});
+  form.append(el('label',{},'¿Tienes código de fundadora?',codigo),
+    el('div',{className:'acts',style:'justify-content:center'},el('button',{type:'submit',className:'primario',textContent:'Canjear código'})),resultado);
+  return el('div',{className:'card'},
+    el('p',{className:'eyebrow',textContent:'Precio fundador · primeras 50 lectoras'}),
+    el('p',{className:'precio',textContent:'$39'}),
+    el('p',{textContent:'MXN al mes con tu código de fundadora. Después, el precio normal es $69 MXN al mes.'}),
+    form);
 }
 async function cargarResenas(){
   const{data}=await sb.from('librero_resenas').select('estrellas,texto,alias_publico').eq('autoriza_publicar',true).order('actualizada_en',{ascending:false}).limit(12);
@@ -478,10 +504,11 @@ function landing(){
     el('section',{className:'card',style:'text-align:center'},
       el('p',{className:'eyebrow',textContent:'Precio'}),
       el('div',{className:'grid'},
-        el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$79'}),el('p',{textContent:'MXN al mes'}),
-          PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario')),
-        el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$699'}),el('p',{textContent:'MXN al año · ahorras $249'}),
-          PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario'))),
+        el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$69'}),el('p',{textContent:'MXN al mes'}),
+          PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $69'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario')),
+        el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$599'}),el('p',{textContent:'MXN al año · ahorras $229'}),
+          PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $599'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario'))),
+      seccionFundador(),
       el('p',{textContent:'El precio es por la app; los libros provienen de fuentes externas gratuitas. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
     el('section',{className:'card'},
       el('p',{className:'eyebrow',textContent:'Tu información es tuya'}),
@@ -490,6 +517,8 @@ function landing(){
     seccionResenas(),
     el('section',{className:'card'},
       el('p',{className:'eyebrow',textContent:'Preguntas frecuentes'}),
+      el('details',{},el('summary',{textContent:'¿Cuánto cuesta LiterIA?'}),el('p',{textContent:'$69 MXN al mes o $599 MXN al año (ahorras $229). Las primeras 50 lectoras fundadoras, con su código, pagan $39 MXN al mes.'})),
+      el('details',{},el('summary',{textContent:'¿Cómo uso mi código de fundadora?'}),el('p',{textContent:'En la sección Precio escribe tu código y toca “Canjear código”: aparecerá tu pago de $39 MXN al mes. Paga con el mismo correo de tu cuenta y tu acceso se activa solo.'})),
       el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de LiterIA es por la app que los descubre y organiza tu biblioteca.'})),
       el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
       el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi librero, con Descargar respaldo.'})),
@@ -564,10 +593,11 @@ function pantallaPago(){
     el('h2',{textContent:acceso?'Tu suscripción venció':'Activa LiterIA'}),
     el('p',{textContent:'Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'}),
     el('div',{className:'grid'},
-      el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$79'}),el('p',{textContent:'MXN al mes'}),
-        PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'})),
-      el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$699'}),el('p',{textContent:'MXN al año · ahorras $249'}),
-        PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'}))),
+      el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$69'}),el('p',{textContent:'MXN al mes'}),
+        PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $69'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'})),
+      el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$599'}),el('p',{textContent:'MXN al año · ahorras $229'}),
+        PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $599'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'}))),
+    seccionFundador(),
     el('div',{className:'acts',style:'justify-content:center'},
       btn('Ya pagué, verificar',iniciar),
       el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))));
@@ -1248,7 +1278,7 @@ async function vistaPerfil(token,cabecera=[]){
   const vence=acceso?.vence_en;
   const suscripcion=acceso?.plan==='gratis'
     ?el('p',{textContent:'👑 Tu acceso está activo'})
-    :el('p',{textContent:'Plan '+(acceso?.plan||'')+' · vence el '+vence});
+    :el('p',{textContent:'Plan '+(acceso?.plan==='fundador'?'fundadora':acceso?.plan||'')+' · vence el '+vence});
   const nodos=[...cabecera,
     el('div',{className:'acts'},botonVolverInicio()),
     el('h2',{textContent:'Perfil'}),
@@ -1263,8 +1293,9 @@ async function vistaPerfil(token,cabecera=[]){
       },'primario'))),
     el('section',{className:'card'},el('h3',{textContent:'Mi suscripción'}),suscripcion,
       el('div',{className:'acts'},
-        ...(PAGO_ANUAL?[el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'})]:[]),
-        ...(PAGO_MENSUAL?[el('a',{className:'btn',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'})]:[]),
+        ...(acceso?.plan==='fundador'&&PAGO_FUNDADOR?[el('a',{className:'btn primario',href:PAGO_FUNDADOR,target:'_blank',rel:'noopener',textContent:'Pagar fundadora $39'})]:[]),
+        ...(PAGO_ANUAL?[el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $599'})]:[]),
+        ...(PAGO_MENSUAL?[el('a',{className:'btn',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $69'})]:[]),
         el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))),
     el('section',{className:'card'},el('h3',{textContent:'📱 LiterIA en tu pantalla de inicio'}),
       btn('Agregar a mi inicio',instalar)),
@@ -1368,6 +1399,7 @@ function abrirAsistente(){
     el('details',{},el('summary',{textContent:'¿Mi librero se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
     el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
     el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Puedes subir la portada de tu libro, escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
+    el('details',{},el('summary',{textContent:'¿Cuánto cuesta y cómo uso mi código de fundadora?'}),el('p',{textContent:'LiterIA cuesta $69 MXN al mes o $599 MXN al año. Las primeras 50 fundadoras pagan $39 MXN al mes: canjea tu código en la pantalla de activación o en la sección Precio y aparecerá tu pago de $39.'})),
     el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
     el('div',{className:'acts'},
       el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Hablar con Soporte'}),
