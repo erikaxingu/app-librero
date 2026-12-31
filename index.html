@@ -8,13 +8,13 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="LiterIA · AppIA">
 <meta property="og:description" content="Tu próximo clásico está a un toque. Descubre, guarda y lee a tu ritmo.">
-<meta property="og:image" content="og-librero.jpg?v=3">
+<meta property="og:image" content="og-librero.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="og-librero.jpg?v=3">
-<meta name="theme-color" content="#1f5c4a">
+<meta name="twitter:image" content="og-librero.jpg?v=4">
+<meta name="theme-color" content="#6f5b8f">
 <link rel="icon" type="image/png" href="icono-64.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.json">
@@ -22,9 +22,12 @@
 <script>try{var t=localStorage.getItem('librero_tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
 <style>
 *{box-sizing:border-box}
-:root{--fondo:#faf6ef;--fondo2:#f3ead9;--superficie:#fffdf8;--tinta:#2f2a24;--suave:#75695a;--verde:#1f5c4a;--verde2:#2e7d64;--dorado:#c9a24b;--rosa:#e58aa5;--borde:#e3d9c8;--boton:#1f5c4a;--boton-tinta:#fff;--acento:#c9a24b}
-html[data-tema="rosa"]{--fondo:#fdf3f2;--fondo2:#f9e4e0;--superficie:#fffafa;--tinta:#40262e;--suave:#8a5f6b;--verde:#8a3b54;--verde2:#a34a67;--dorado:#c9a24b;--rosa:#e58aa5;--borde:#eed3d3;--boton:#a34a67;--acento:#e58aa5}
-html[data-tema="noche"]{--fondo:#14201c;--fondo2:#0d1714;--superficie:#1d2f29;--tinta:#f3ead9;--suave:#b9c4b8;--verde:#9fd3ba;--verde2:#7fbfa3;--dorado:#d9b96a;--rosa:#eda9be;--borde:#335046;--boton:#c9a24b;--boton-tinta:#241c08;--acento:#d9b96a}
+:root{--fondo:#fbf5ea;--fondo2:#edf0dc;--superficie:#fffaf1;--tinta:#43364a;--suave:#776a7d;--verde:#6f5b8f;--verde2:#71865a;--dorado:#c7a15a;--rosa:#e0aa83;--borde:#e5d8c8;--boton:#6f5b8f;--boton-tinta:#fff8ee;--acento:#9caf88}
+html[data-tema="rosa"]{--fondo:#f7f1f8;--fondo2:#efe4f2;--superficie:#fffaf3;--tinta:#463653;--suave:#7b6a7e;--verde:#775f96;--verde2:#8b9a72;--dorado:#c7a15a;--rosa:#dfa47e;--borde:#e4d4dc;--boton:#775f96;--boton-tinta:#fff8ee;--acento:#b7a6cc}
+html[data-tema="pistacho"]{--fondo:#f4f6e9;--fondo2:#e4ecd4;--superficie:#fffdf2;--tinta:#3f4638;--suave:#707a68;--verde:#647a52;--verde2:#8a7aa8;--dorado:#c7a15a;--rosa:#e2ac82;--borde:#d9dfc6;--boton:#647a52;--boton-tinta:#fffdf2;--acento:#a8b894}
+html[data-tema="durazno"]{--fondo:#fdf3e7;--fondo2:#f7dfca;--superficie:#fffaf1;--tinta:#4c3a3a;--suave:#846d64;--verde:#8a6a9b;--verde2:#7f9271;--dorado:#c79a55;--rosa:#e8b08c;--borde:#ecd6c2;--boton:#8a6a9b;--boton-tinta:#fff8ee;--acento:#e8b08c}
+html[data-tema="dorado"]{--fondo:#faf3df;--fondo2:#f0e2bd;--superficie:#fffaf0;--tinta:#4a3d2c;--suave:#7d705c;--verde:#7a648f;--verde2:#87976f;--dorado:#c7a15a;--rosa:#dfa47e;--borde:#e7d7b4;--boton:#c7a15a;--boton-tinta:#3d2d18;--acento:#c7a15a}
+html[data-tema="noche"]{--fondo:#211c2b;--fondo2:#17131f;--superficie:#2c2438;--tinta:#f7eadc;--suave:#cbbfd0;--verde:#cdbce6;--verde2:#b7c69a;--dorado:#d8b978;--rosa:#edb98f;--borde:#4a3d5c;--boton:#d8b978;--boton-tinta:#34251a;--acento:#b7c69a}
 body{margin:0;background:linear-gradient(180deg,var(--fondo),var(--fondo2));color:var(--tinta);font:16px/1.55 system-ui,-apple-system,sans-serif;min-height:100vh}
 h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--verde);line-height:1.2}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fondo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:2px solid var(--dorado);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
@@ -49,7 +52,7 @@ label input,label select,label textarea{margin-top:5px;font-weight:400}
 .hero{text-align:center;padding:34px 18px}
 .hero h1{font-size:clamp(32px,7vw,52px);margin:8px 0}
 .hero p{font-size:18px;color:var(--suave);max-width:560px;margin:10px auto}
-.eyebrow{letter-spacing:.18em;font-size:12px;font-weight:800;color:#8a6d24;text-transform:uppercase}
+.eyebrow{letter-spacing:.18em;font-size:12px;font-weight:800;color:#96713a;text-transform:uppercase}
 html[data-tema="noche"] .eyebrow{color:var(--dorado)}
 .precio{font:700 44px Georgia,serif;color:var(--verde)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
@@ -80,7 +83,7 @@ dialog::backdrop{background:rgba(20,32,28,.55)}
 .avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--dorado);background:var(--fondo2);display:grid;place-items:center;font:700 28px Georgia,serif;color:var(--verde)}
 #asistenteBtn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;z-index:40;width:78px;height:78px;border-radius:50%;background:var(--superficie);border:2px solid var(--dorado);box-shadow:0 10px 26px rgba(0,0,0,.22);padding:4px;touch-action:none}
 #asistenteBtn svg{width:100%;height:100%}
-.cerrarX{position:sticky;top:0;float:right;width:54px;height:54px;border-radius:50%;background:var(--rosa);color:#40262e;font-size:24px;font-weight:800;border:0;z-index:2}
+.cerrarX{position:sticky;top:0;float:right;width:54px;height:54px;border-radius:50%;background:var(--rosa);color:#463653;font-size:24px;font-weight:800;border:0;z-index:2}
 .tema-op{display:flex;gap:12px;align-items:center;width:100%;margin:8px 0;text-align:left}
 .muestra{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid var(--borde)}
 details{margin:10px 0;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}
@@ -346,33 +349,33 @@ async function search(esRespaldo=false){
   }
   if(n===turn)render();
 }
-const svgLibro='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 10c-4-3.4-9-4.6-15-4v30c6-.6 11 .6 15 4 4-3.4 9-4.6 15-4V6c-6-.6-11 .6-15 4Z"/><path d="M24 10v30" stroke="#c9a24b"/><path d="M14 14c2.4-.2 4.6.2 6.5 1.2M14 20c2.4-.2 4.6.2 6.5 1.2M27.5 15.2C29.4 14.2 31.6 13.8 34 14" stroke="#e58aa5"/></svg>';
-const buhita='<svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="26" ry="30" fill="#1f5c4a"/><ellipse cx="50" cy="66" rx="16" ry="19" fill="#faf6ef"/><path d="M30 34l-6-12 14 6M70 34l6-12-14 6" fill="#1f5c4a"/><circle cx="41" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="59" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="41" cy="44" r="3.4" fill="#2f2a24"/><circle cx="59" cy="44" r="3.4" fill="#2f2a24"/><path d="M46 53l4 5 4-5Z" fill="#e58aa5"/><circle cx="33" cy="54" r="4" fill="#e58aa5" opacity=".65"/><circle cx="67" cy="54" r="4" fill="#e58aa5" opacity=".65"/><path d="M28 74c7-3 14-3 22 2 8-5 15-5 22-2v14c-7-3-14-3-22 2-8-5-15-5-22-2Z" fill="#c9a24b"/><path d="M50 76v14" stroke="#8a6d24" stroke-width="2"/><path d="M40 90h7M53 90h7" stroke="#e58aa5" stroke-width="4" stroke-linecap="round"/></svg>';
+const svgLibro='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 10c-4-3.4-9-4.6-15-4v30c6-.6 11 .6 15 4 4-3.4 9-4.6 15-4V6c-6-.6-11 .6-15 4Z"/><path d="M24 10v30" stroke="#c7a15a"/><path d="M14 14c2.4-.2 4.6.2 6.5 1.2M14 20c2.4-.2 4.6.2 6.5 1.2M27.5 15.2C29.4 14.2 31.6 13.8 34 14" stroke="#dfa47e"/></svg>';
+const buhita='<svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="26" ry="30" fill="#8b7aa8"/><ellipse cx="50" cy="66" rx="16" ry="19" fill="#fff5e6"/><path d="M30 34l-6-12 14 6M70 34l6-12-14 6" fill="#8b7aa8"/><circle cx="41" cy="44" r="10" fill="#fff" stroke="#c7a15a" stroke-width="3"/><circle cx="59" cy="44" r="10" fill="#fff" stroke="#c7a15a" stroke-width="3"/><circle cx="41" cy="44" r="3.4" fill="#43364a"/><circle cx="59" cy="44" r="3.4" fill="#43364a"/><path d="M46 53l4 5 4-5Z" fill="#e8b08c"/><circle cx="33" cy="54" r="4" fill="#e8b08c" opacity=".65"/><circle cx="67" cy="54" r="4" fill="#e8b08c" opacity=".65"/><path d="M28 74c7-3 14-3 22 2 8-5 15-5 22-2v14c-7-3-14-3-22 2-8-5-15-5-22-2Z" fill="#a8b894"/><path d="M50 76v14" stroke="#96713a" stroke-width="2"/><path d="M40 90h7M53 90h7" stroke="#dfa47e" stroke-width="4" stroke-linecap="round"/></svg>';
 function arte(tipo){
-  const c={fondo:'#f3ead9',verde:'#1f5c4a',verde2:'#2e7d64',dorado:'#c9a24b',rosa:'#e58aa5',crema:'#fffdf8'};
+  const c={fondo:'#f6efe3',verde:'#6f5b8f',verde2:'#8b9a72',dorado:'#c7a15a',rosa:'#dfa47e',crema:'#fffaf1',lila:'#b7a6cc',pistacho:'#a8b894'};
   const base=`<rect width="320" height="150" fill="${c.fondo}"/><path d="M0 118q80-26 160 0t160 0v32H0Z" fill="${c.verde2}" opacity=".35"/>`;
-  const libros=[0,1,2,3].map(i=>`<rect x="${86+i*38}" y="${44+(i%2)*8}" width="30" height="${74-(i%2)*8}" rx="4" fill="${[c.verde,c.rosa,c.dorado,c.verde2][i]}"/><rect x="${92+i*38}" y="${56+(i%2)*8}" width="18" height="4" fill="${c.crema}"/>`).join('');
+  const libros=[0,1,2,3].map(i=>`<rect x="${86+i*38}" y="${44+(i%2)*8}" width="30" height="${74-(i%2)*8}" rx="4" fill="${[c.verde,c.lila,c.dorado,c.pistacho][i]}"/><rect x="${92+i*38}" y="${56+(i%2)*8}" width="18" height="4" fill="${c.crema}"/>`).join('');
   const escenas={
     explorar:base+libros+`<circle cx="252" cy="52" r="20" fill="none" stroke="${c.verde}" stroke-width="6"/><path d="M266 66l22 22" stroke="${c.verde}" stroke-width="8" stroke-linecap="round"/>`,
     biblioteca:base+`<rect x="70" y="34" width="180" height="10" fill="${c.dorado}"/><rect x="70" y="112" width="180" height="10" fill="${c.dorado}"/>`+libros,
     meta:base+`<circle cx="160" cy="72" r="44" fill="none" stroke="${c.verde}" stroke-width="7"/><circle cx="160" cy="72" r="27" fill="none" stroke="${c.rosa}" stroke-width="7"/><circle cx="160" cy="72" r="10" fill="${c.dorado}"/><path d="M196 36l34-20M230 16l-4 16M230 16l-16 3" stroke="${c.verde}" stroke-width="5" stroke-linecap="round"/>`,
-    notas:base+`<rect x="104" y="26" width="112" height="104" rx="8" fill="${c.crema}" stroke="${c.borde||'#e3d9c8'}"/><path d="M124 52h72M124 72h72M124 92h46" stroke="${c.verde2}" stroke-width="5" stroke-linecap="round"/><path d="M196 104l34-34 14 14-34 34-18 4Z" fill="${c.rosa}"/>`,
+    notas:base+`<rect x="104" y="26" width="112" height="104" rx="8" fill="${c.crema}" stroke="${c.borde||'#e5d8c8'}"/><path d="M124 52h72M124 72h72M124 92h46" stroke="${c.verde2}" stroke-width="5" stroke-linecap="round"/><path d="M196 104l34-34 14 14-34 34-18 4Z" fill="${c.rosa}"/>`,
     nube:base+`<path d="M96 104a34 34 0 1 1 10-66 42 42 0 0 1 80 8 30 30 0 1 1-6 58Z" fill="${c.crema}" stroke="${c.verde2}" stroke-width="4"/><path d="M160 108V66M142 84l18-18 18 18" stroke="${c.rosa}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
     fuentes:base+`<circle cx="96" cy="72" r="38" fill="${c.verde}"/><circle cx="160" cy="52" r="38" fill="${c.rosa}"/><circle cx="224" cy="72" r="38" fill="${c.dorado}"/><path d="M82 72h28M146 52h28M210 72h28" stroke="${c.crema}" stroke-width="6" stroke-linecap="round"/>`};
   return '<svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+(escenas[tipo]||base)+'</svg>';
 }
 function aplicarTema(t,guardar=true){
   document.documentElement.dataset.tema=t;
-  try{localStorage.setItem('librero_tema',t)}catch(e){}
+  try{localStorage.setItem('librero_tema',t);if(t!=='noche')localStorage.setItem('librero_tema_dia',t)}catch(e){}
   $('#diaNocheBtn').textContent=t==='noche'?'☀️ Día':'🌙 Noche';
   if(guardar&&user){db.prefs.tema=t;save()}
 }
 $('#temaBtn').onclick=()=>{
-  const ops=[['biblioteca','Biblioteca','linear-gradient(135deg,#faf6ef,#1f5c4a)'],['rosa','Rosa lectura','linear-gradient(135deg,#fdf3f2,#e58aa5)'],['noche','Noche de lectura','linear-gradient(135deg,#14201c,#c9a24b)']];
+  const ops=[['biblioteca','Biblioteca crema','linear-gradient(135deg,#fbf5ea,#edf0dc 55%,#b7a6cc)'],['rosa','Lila lectura','linear-gradient(135deg,#f7f1f8,#e7ddf2 55%,#dfa47e)'],['pistacho','Pistacho','linear-gradient(135deg,#f4f6e9,#dfe9cf 55%,#a8b894)'],['durazno','Durazno','linear-gradient(135deg,#fdf3e7,#f7dfca 55%,#b7a6cc)'],['dorado','Dorado suave','linear-gradient(135deg,#faf3df,#f0e2bd 55%,#c7a15a)'],['noche','Noche de lectura','linear-gradient(135deg,#211c2b,#4a3d5c 55%,#d8b978)']];
   $('#d').replaceChildren(el('h2',{textContent:'Tema'}),...ops.map(([k,n,g])=>{const b=btn('',()=>{aplicarTema(k);$('#d').close()},'tema-op');b.append(el('span',{className:'muestra',style:'background:'+g}),el('span',{textContent:n+(document.documentElement.dataset.tema===k?' ✓':'')}));return b}),btn('Cerrar',()=>$('#d').close()));
   $('#d').showModal();
 };
-$('#diaNocheBtn').onclick=()=>aplicarTema(document.documentElement.dataset.tema==='noche'?'biblioteca':'noche');
+$('#diaNocheBtn').onclick=()=>aplicarTema(document.documentElement.dataset.tema==='noche'?(localStorage.getItem('librero_tema_dia')||'biblioteca'):'noche');
 aplicarTema(document.documentElement.dataset.tema||'biblioteca',false);
 $('#asistenteBtn').innerHTML=buhita;
 function legal(tipo){
@@ -1198,11 +1201,11 @@ async function vistaPerfil(token,cabecera=[]){
   }
   pintarResena();
 }
-const iconos={inicio:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22 24 8l16 14"/><path d="M13 20v20h22V20"/><path d="M24 34c-2.4-2-5-2.6-8-2.4V24c3-.2 5.6.4 8 2.4 2.4-2 5-2.6 8-2.4v7.6c-3-.2-5.6.4-8 2.4Z" stroke="#e58aa5"/></svg>',
-explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="12"/><path d="M30 30l11 11" stroke="#c9a24b" stroke-linecap="round"/></svg>',
-biblioteca:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 14h34M7 36h34" stroke="#c9a24b"/><path d="M13 14v22M20 14v22M28 14l4 22M38 14v22"/><path d="M13 20h7M28.8 20l1.4 7" stroke="#e58aa5"/></svg>',
-escribir:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38c6-1 9-3 11-6L38 15a5 5 0 0 0-7-7L14 25c-3 2-5 5-6 11l2 2Z"/><path d="M29 12l7 7" stroke="#e58aa5"/><path d="M8 44h32" stroke="#c9a24b"/></svg>',
-perfil:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="16" r="8"/><path d="M8 42c3-9 9-13 16-13s13 4 16 13" stroke="#e58aa5"/></svg>'};
+const iconos={inicio:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22 24 8l16 14"/><path d="M13 20v20h22V20"/><path d="M24 34c-2.4-2-5-2.6-8-2.4V24c3-.2 5.6.4 8 2.4 2.4-2 5-2.6 8-2.4v7.6c-3-.2-5.6.4-8 2.4Z" stroke="#dfa47e"/></svg>',
+explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="12"/><path d="M30 30l11 11" stroke="#c7a15a" stroke-linecap="round"/></svg>',
+biblioteca:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 14h34M7 36h34" stroke="#c7a15a"/><path d="M13 14v22M20 14v22M28 14l4 22M38 14v22"/><path d="M13 20h7M28.8 20l1.4 7" stroke="#dfa47e"/></svg>',
+escribir:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38c6-1 9-3 11-6L38 15a5 5 0 0 0-7-7L14 25c-3 2-5 5-6 11l2 2Z"/><path d="M29 12l7 7" stroke="#dfa47e"/><path d="M8 44h32" stroke="#c7a15a"/></svg>',
+perfil:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="16" r="8"/><path d="M8 42c3-9 9-13 16-13s13 4 16 13" stroke="#dfa47e"/></svg>'};
 function render(){
   const token=++renderToken;
   if(!user){landing();return}
