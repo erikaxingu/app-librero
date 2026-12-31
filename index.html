@@ -197,6 +197,46 @@ input[type=range]{padding:0;accent-color:var(--verde)}
 .agenda-item.hecho{opacity:.62}
 .agenda-item.hecho b{text-decoration:line-through}
 @media(max-width:560px){.barra-fila{grid-template-columns:70px 1fr 64px}.cal-dia{min-height:50px}}
+
+/* Mi biblioteca: estanterías por colección, como la foto de referencia */
+.biblio-cab h2{font-size:34px;margin:6px 0 0}
+.biblio-cab p{color:var(--suave);margin:2px 0 12px}
+.biblio-filtros{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.biblio-filtros::-webkit-scrollbar{display:none}
+.biblio-filtros button{flex:none;border-radius:999px;padding:10px 18px;font-weight:700;background:color-mix(in srgb,var(--borde) 45%,var(--superficie));border-color:transparent}
+.biblio-filtros button.on{background:#2f5d50;color:#fff8ee;border-color:#2f5d50}
+html[data-tema="noche"] .biblio-filtros button.on{background:var(--dorado);color:#34251a;border-color:var(--dorado)}
+.nueva-coleccion{background:none;border:0;color:#2f5d50;font-weight:800;padding:8px 2px;font-size:17px}
+html[data-tema="noche"] .nueva-coleccion{color:var(--dorado)}
+.estante{margin:10px 0 26px}
+.estante-escena{position:relative;height:198px;cursor:pointer}
+.estante-portadas{position:absolute;left:50%;transform:translateX(-50%);bottom:30px;z-index:1;display:flex;align-items:flex-end;justify-content:center;max-width:100%;padding:0 58px}
+.estante-portada{position:relative;flex:none;width:82px;height:124px;margin:0 -7px;padding:0;border:0;border-radius:6px 10px 10px 6px;overflow:hidden;background:linear-gradient(160deg,var(--verde2),var(--verde));color:#fff;box-shadow:0 8px 18px rgba(60,45,20,.28)}
+.estante-portada img{width:100%;height:100%;object-fit:cover;display:block}
+.estante-portada .mini-titulo{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 8px;font-family:Georgia,serif;font-size:13px;line-height:1.25}
+.estante-portada .mini-titulo small{font-size:10px;opacity:.85}
+.estante-portada:nth-child(2n){height:136px;transform:rotate(-1.6deg)}
+.estante-portada:nth-child(3n){height:118px;transform:rotate(1.4deg)}
+.estante-portada:nth-child(4n){height:142px}
+.estante-mas{position:absolute;right:4px;top:4px;background:rgba(47,93,80,.88);color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800}
+.estante-vacia{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;z-index:1;display:flex;gap:10px}
+.estante-vacia span{width:62px;height:92px;border:2px dashed color-mix(in srgb,var(--suave) 55%,transparent);border-radius:8px;background:color-mix(in srgb,var(--superficie) 55%,transparent)}
+.estante-banda{position:absolute;left:0;right:0;bottom:0;z-index:2;height:122px;border-radius:30px;box-shadow:0 12px 28px rgba(60,45,20,.14);backdrop-filter:blur(1px)}
+.estante-inicial{position:absolute;left:18px;bottom:52px;z-index:3;width:58px;height:58px;border-radius:16px;background:var(--superficie);border:3px solid rgba(255,255,255,.85);display:grid;place-items:center;font:700 26px Georgia,serif;color:var(--verde);box-shadow:0 8px 18px rgba(60,45,20,.20)}
+.estante-sticker{position:absolute;left:50%;bottom:34px;z-index:3;transform:translateX(-50%) rotate(-6deg);font-size:38px;filter:drop-shadow(0 5px 6px rgba(60,45,20,.30));pointer-events:none}
+.estante-acciones{position:absolute;right:14px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:8px}
+.estante-acciones button{width:46px;height:46px;border-radius:50%;background:var(--superficie);border:0;font-size:24px;font-weight:800;line-height:1;color:var(--tinta);box-shadow:0 6px 16px rgba(60,45,20,.20);padding:0}
+.estante-nombre{display:block;margin:12px auto 0;background:none;border:0;font:700 24px Georgia,serif;color:var(--tinta);padding:2px 10px}
+.estante-cuenta{text-align:center;color:var(--suave);margin:0}
+.estante-cuenta i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.estante-libros{margin-top:8px}
+.coleccion-colores{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.coleccion-color{width:46px;height:46px;border-radius:50%;border:3px solid transparent;padding:0}
+.coleccion-color.sel{border-color:var(--verde);transform:scale(1.1)}
+.coleccion-checks{max-height:42vh;overflow:auto;border:1px solid var(--borde);border-radius:16px;padding:6px 14px;margin:8px 0}
+.coleccion-checks label{font-weight:400;display:flex;gap:10px;align-items:center}
+.coleccion-checks input{width:auto;display:inline-block;flex:none}
+@media(max-width:560px){.estante-escena{height:186px}.estante-portadas{padding:0 46px}.estante-portada{width:72px;height:112px}.estante-portada:nth-child(2n){height:124px}.estante-portada:nth-child(4n){height:130px}.estante-banda{height:112px;border-radius:26px}.estante-inicial{width:50px;height:50px;bottom:48px}}
 .editor-libro{min-height:52vh;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.85;resize:vertical}
 .capitulo-btn{text-align:left;width:100%}
 @media(max-width:560px){.lector-frame{height:calc(100dvh - 220px);min-height:460px}.lector-texto{font-size:18px;padding:36px 26px 44px;margin:12px auto 24px;line-height:1.74}.lector-titulo{order:3;flex-basis:100%}.pdf-visor{max-height:calc(100dvh - 360px);min-height:380px}nav.tabs{grid-template-columns:repeat(5,1fr);gap:5px}nav.tabs button{font-size:12px;padding:10px 2px}.logo{font-size:22px}}
@@ -232,7 +272,8 @@ let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoA
 /* Escuchar el libro (voz del dispositivo, en español) */
 let vozEstado='detenido',vozParrafos=[],vozIndice=0,vozTrozo=0,vozTrozos=[],vozGeneracion=0,vozVelocidad=1,vozNombre='';
 try{vozVelocidad=Math.min(1.5,Math.max(.75,parseFloat(localStorage.getItem('literiaVozVelocidad'))||1));vozNombre=localStorage.getItem('literiaVozNombre')||''}catch(e){}
-let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
+let db={libros:[],colecciones:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
+let coleccionAbierta=null;
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url)||b.fuente==='Mi PDF');
 const cacheKey=()=>user?'librero_cartera_'+user.id:'librero_v1';
@@ -280,7 +321,13 @@ function asegurarDatos(){
   if(!db.miLibro||typeof db.miLibro!=='object')db.miLibro={titulo:'',autora:'',sinopsis:'',capitulos:[],capituloActual:''};
   if(!Array.isArray(db.miLibro.capitulos))db.miLibro.capitulos=[];
   if(typeof db.miLibro.portada!=='string')db.miLibro.portada='';
+  if(!Array.isArray(db.colecciones))db.colecciones=[];
+  db.colecciones=db.colecciones.filter(c=>c&&c.id&&c.nombre).map(c=>({id:String(c.id),nombre:String(c.nombre).slice(0,60),
+    color:/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#c9a8e8'}));
+  const idsColeccion=new Set(db.colecciones.map(c=>c.id));
   db.libros.forEach(b=>{if(!Array.isArray(b.resaltados))b.resaltados=[];
+    if(!Array.isArray(b.colecciones))b.colecciones=[];
+    b.colecciones=[...new Set(b.colecciones.filter(id=>idsColeccion.has(id)))];
     b.calificacion=Math.min(5,Math.max(0,Math.round(+b.calificacion||0)));
     if(typeof b.opinion!=='string')b.opinion=''});
 }
@@ -472,21 +519,21 @@ function legal(tipo){
   if(tipo==='privacidad'){
     c.replaceChildren(el('h2',{textContent:'Aviso de Privacidad de LiterIA'}),
     p('Responsable: AppIA.'),
-    h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, frases resaltadas, tus calificaciones y opiniones de los libros, meta anual, tu agenda y tiempo de lectura, tema, los PDF que subas a Mi librero, el libro que escribas en la app y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
+    h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, frases resaltadas, tus calificaciones y opiniones de los libros, meta anual, tu agenda y tiempo de lectura, tema, los PDF que subas a Mi biblioteca, el libro que escribas en la app y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
     h('Los libros y las fuentes abiertas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. Al tocar Leer, el libro se abre dentro de LiterIA: traemos el texto o el visor de cada fuente sin redirigirte a otra página. Esas fuentes reciben la petición de lectura y pueden tratar tus datos conforme a su propio aviso. La disponibilidad y los derechos de cada libro dependen de cada fuente y de tu país.'),
     h('Para qué usamos tus datos'),p('Para darte acceso, activar tu suscripción, respaldar tu biblioteca en la nube y sincronizarla entre tus dispositivos, mostrar tu reseña solo si autorizas publicarla y atender soporte.'),
     h('No vendemos tus datos'),p('No vendemos tu información. Usamos solo los proveedores necesarios para operar LiterIA: alojamiento, autenticación y respaldo en la nube, y Mercado Pago para los pagos.'),
-    h('Tu información es tuya'),p('Puedes descargar el respaldo de tu librero en JSON cuando quieras desde Mi librero. No nos quedamos con tu información.'),
+    h('Tu información es tuya'),p('Puedes descargar el respaldo de tu biblioteca en JSON cuando quieras desde Mi biblioteca. No nos quedamos con tu información.'),
     h('Tus derechos'),p('Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición, revocar tu consentimiento y pedir la eliminación de tu cuenta y tus datos desde el botón Soporte. Te recomendamos descargar tu información antes de pedir la eliminación.'),
     h('Cambios'),p('Si este aviso cambia, lo publicaremos dentro de LiterIA.'),
     el('div',{className:'acts'},soporte,cerrar));
   }else{
     c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de LiterIA'}),
     p('Responsable: AppIA. Al crear tu cuenta aceptas estos Términos y el Aviso de Privacidad.'),
-    h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu librero, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
+    h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
     h('Precio y suscripción'),p('La suscripción cuesta $69 MXN al mes o $599 MXN al año. Precio fundador: las primeras 50 usuarias que canjeen su código de fundadora pagan $39 MXN al mes; agotados los 50 lugares de fundadora, aplica el precio normal. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
     h('Los libros son de fuentes externas gratuitas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. El precio es por la app, no por los libros. La disponibilidad y los derechos de cada obra dependen de cada fuente y de tu país; AppIA no garantiza que un libro siga disponible ni que sea de dominio público en tu país.'),
-    h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar el respaldo de tu librero desde Mi librero.'),
+    h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar el respaldo de tu biblioteca desde Mi biblioteca.'),
     h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses LiterIA para spam ni para actividades ilícitas.'),
     h('Tu contenido y propiedad intelectual'),p('Tu biblioteca, tus notas, tus calificaciones y opiniones de libros, los PDF que subas, el libro que escribas en LiterIA y tu reseña son tuyos. Eres responsable de tener los derechos de los PDF que subas; LiterIA no los comparte ni los publica. El nombre LiterIA, su diseño y sus textos pertenecen a AppIA; puedes usarlos mientras tu suscripción esté vigente.'),
     h('Responsabilidades'),p('LiterIA organiza tu lectura; no es una librería ni vende libros. AppIA no es parte de tu relación con las fuentes externas.'),
@@ -573,7 +620,7 @@ function landing(){
     el('div',{className:'grid'},
       tarjetaFuncion('explorar','Explorar','Busca por título, autor o tema en catálogos abiertos.'),
       tarjetaFuncion('fuentes','Tres fuentes abiertas','Project Gutenberg, Open Library y Wikisource.'),
-      tarjetaFuncion('biblioteca','Mi librero','Por leer, leyendo y leídos, con tu avance. Sube también tu propio PDF.'),
+      tarjetaFuncion('biblioteca','Mi biblioteca','Tus estanterías por colección: por leer, leyendo y leídos, con tu avance. Sube también tu propio PDF.'),
       tarjetaFuncion('notas','Escribe tu libro','Tu historia, capítulo a capítulo, guardada en tu cuenta.'),
       tarjetaFuncion('meta','Agenda de lectura','Tu calendario para agendar tus momentos de lectura.'),
       tarjetaFuncion('notas','Reportes','Cuánto lees al día, a la semana, al mes y al año.'),
@@ -598,14 +645,14 @@ function landing(){
       el('details',{},el('summary',{textContent:'¿Cómo uso mi código de fundadora?'}),el('p',{textContent:'En la sección Precio escribe tu código y toca “Canjear código”: aparecerá tu pago de $39 MXN al mes. Paga con el mismo correo de tu cuenta y tu acceso se activa solo.'})),
       el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de LiterIA es por la app que los descubre y organiza tu biblioteca.'})),
       el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
-      el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi librero, con Descargar respaldo.'})),
-      el('details',{},el('summary',{textContent:'¿Puedo reseñar los libros que leo?'}),el('p',{textContent:'Sí. En Mi librero o dentro del lector califica cada libro de 1 a 5 estrellas y escribe tu opinión; queda guardada en tu cuenta, junto a tus leídos.'})),
+      el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi biblioteca, con Descargar respaldo.'})),
+      el('details',{},el('summary',{textContent:'¿Puedo reseñar los libros que leo?'}),el('p',{textContent:'Sí. En Mi biblioteca o dentro del lector califica cada libro de 1 a 5 estrellas y escribe tu opinión; queda guardada en tu cuenta, junto a tus leídos.'})),
       el('details',{},el('summary',{textContent:'¿Me puede leer el libro en voz alta?'}),el('p',{textContent:'Sí. En el lector toca 🔊 Escuchar y LiterIA te lee en español, párrafo por párrafo, con pausa, velocidad a tu gusto y avance automático de página.'})),
       el('details',{},el('summary',{textContent:'¿Necesito internet para leer?'}),el('p',{textContent:'Para explorar y leer sí, pero todo se abre aquí dentro de LiterIA, sin salir a otra página.'}))),
     el('section',{className:'card',style:'text-align:center'},
       el('p',{className:'eyebrow',textContent:'Soporte'}),
       el('h2',{textContent:'Estamos para ayudarte, lectora'}),
-      el('p',{textContent:'¿Pagaste con otro correo y no se activó tu acceso? ¿Dudas con tu cuenta o tu librero? Escríbenos.'}),
+      el('p',{textContent:'¿Pagaste con otro correo y no se activó tu acceso? ¿Dudas con tu cuenta o tu biblioteca? Escríbenos.'}),
       el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'})));
   pie();
 }
@@ -811,6 +858,7 @@ function seccionResenaLector(mine){
   return seccion;
 }
 function editBook(b){
+  asegurarDatos();
   const st=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
   const pct=el('input',{type:'number',min:0,max:100,value:b.pct||0});
   const note=el('textarea',{rows:4,value:b.note||''});
@@ -819,15 +867,21 @@ function editBook(b){
   st.value=b.status||'Por leer';
   const portada=selectorPortada(b.cover||'',()=>{},'Vista previa lista ✓ Se guardará al tocar Guardar.');
   const d=$('#d');d.className='';
+  const checksColeccion=db.colecciones.map(c=>{
+    const chk=el('input',{type:'checkbox',value:c.id});chk.checked=(b.colecciones||[]).includes(c.id);
+    return{chk,nodo:el('label',{style:'font-weight:400;display:flex;gap:10px;align-items:center'},chk,c.nombre)};});
   d.replaceChildren(el('h3',{textContent:b.title}),portada.nodo,
     el('label',{},'Estado',st),el('label',{},'Avance (%)',pct),el('label',{},'Mis notas',note),
+    el('h4',{textContent:'🗂️ Colecciones'}),
+    ...(checksColeccion.length?checksColeccion.map(x=>x.nodo)
+      :[el('p',{className:'resena-guardada',textContent:'Aún no tienes colecciones. Crea la primera en Mi biblioteca con “+ Nueva colección”.'})]),
     el('h4',{textContent:'⭐ Mi reseña'}),selectorEstrellas(estrellasEdit,v=>{estrellasEdit=v}),
     el('label',{},'Mi opinión',opinionEdit),
     el('div',{className:'acts'},
       btn('Guardar',()=>{b.status=st.value;b.pct=st.value==='Leído'?100:Math.min(100,Math.max(0,+pct.value||0));
         if(st.value==='Leído')b.done=b.done||new Date().getFullYear();else delete b.done;
-        b.note=note.value;b.cover=portada.valor();guardarResenaLibro(b,estrellasEdit,opinionEdit.value);d.close();render()},'primario'),
-      btn('Quitar de mi librero',()=>{if(b.pdfId)idbPdf('borrar',b.pdfId).catch(()=>{});db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
+        b.note=note.value;b.cover=portada.valor();b.colecciones=checksColeccion.filter(x=>x.chk.checked).map(x=>x.chk.value);guardarResenaLibro(b,estrellasEdit,opinionEdit.value);d.close();render()},'primario'),
+      btn('Quitar de mi biblioteca',()=>{if(b.pdfId)idbPdf('borrar',b.pdfId).catch(()=>{});db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
       btn('Cerrar',()=>d.close())));
   d.showModal();
 }
@@ -848,7 +902,7 @@ function bookCard(b){
       btn('Leer',()=>abrirLector(mine||b),'primario'),
       ...(mine&&(view==='biblioteca'||view==='inicio')?[btn(mine.calificacion?'⭐ Mi reseña':'⭐ Reseñar',()=>dialogoResena(mine))]:[]),
       mine?btn((view==='biblioteca'||view==='inicio')?'Editar':'✓ Guardado',()=>editBook(mine))
-          :btn('+ Guardar en mi librero',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
+          :btn('+ Guardar en mi biblioteca',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
 }
 
 /* Lector interno: todo se lee dentro de LiterIA, sin redirigir a otra página */
@@ -903,26 +957,26 @@ function botonVolverInicio(compacto=false){
 }
 function botonGuardarLibrero(compacto=false){
   if(db.libros.find(x=>x.url===lector.url)){
-    const b=btn(compacto?'✓ Librero':'✓ En mi librero',()=>{},'pill lector-librero');
+    const b=btn(compacto?'✓ Biblioteca':'✓ En mi biblioteca',()=>{},'pill lector-librero');
     if(compacto)b.dataset.compacto='1';
     b.disabled=true;
-    b.setAttribute('aria-label','Este libro ya está en tu librero');
+    b.setAttribute('aria-label','Este libro ya está en tu biblioteca');
     return b;
   }
-  const b=btn(compacto?'+ Librero':'+ Añadir a mi librero',()=>{
+  const b=btn(compacto?'+ Biblioteca':'+ Añadir a mi biblioteca',()=>{
     if(db.libros.find(x=>x.url===lector.url))return;
     const nuevo={...lector,status:'Leyendo',pct:0,note:''};
     db.libros.push(nuevo);lector=nuevo;save();
     /* Sin render(): no se recarga el lector ni se pierde la página donde va */
     document.querySelectorAll('.lector-librero').forEach(x=>{
-      x.textContent=x.dataset.compacto?'✓ Librero':'✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
-      x.setAttribute('aria-label','Este libro ya está en tu librero');
+      x.textContent=x.dataset.compacto?'✓ Biblioteca':'✓ En mi biblioteca';x.disabled=true;x.className='pill lector-librero';
+      x.setAttribute('aria-label','Este libro ya está en tu biblioteca');
     });
     const card=document.querySelector('.guardar-librero-card');
     if(card)card.replaceWith(controlesLector());
   },'primario lector-librero');
   if(compacto)b.dataset.compacto='1';
-  b.setAttribute('aria-label','Añadir a mi librero');
+  b.setAttribute('aria-label','Añadir a mi biblioteca');
   return b;
 }
 
@@ -935,8 +989,8 @@ function asegurarEnLibrero(){
     mine={...lector,status:'Leyendo',pct:0,note:'',resaltados:[]};
     db.libros.push(mine);lector=mine;
     document.querySelectorAll('.lector-librero').forEach(x=>{
-      x.textContent=x.dataset.compacto?'✓ Librero':'✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
-      x.setAttribute('aria-label','Este libro ya está en tu librero');
+      x.textContent=x.dataset.compacto?'✓ Biblioteca':'✓ En mi biblioteca';x.disabled=true;x.className='pill lector-librero';
+      x.setAttribute('aria-label','Este libro ya está en tu biblioteca');
     });
     const card=document.querySelector('.guardar-librero-card');
     if(card)card.replaceWith(controlesLector());
@@ -1975,7 +2029,7 @@ async function cargarLector(contenedor){
     contenedor.replaceChildren(el('section',{className:'card'},
       el('h3',{textContent:'Este libro no se pudo abrir aquí todavía'}),
       el('p',{textContent:e==='sin-pdf'
-        ?'Este PDF quedó guardado solo en el dispositivo donde lo subiste y aquí no está. Vuelve a subirlo desde Mi librero en este dispositivo.'
+        ?'Este PDF quedó guardado solo en el dispositivo donde lo subiste y aquí no está. Vuelve a subirlo desde Mi biblioteca en este dispositivo.'
         :e==='sin-texto'
         ?'Esta edición no trae texto digital público en su fuente. Prueba con otra edición desde Explorar; todo seguirá dentro de LiterIA.'
         :'La fuente no respondió. Inténtalo otra vez en un momento; seguirás dentro de LiterIA.'}),
@@ -2099,13 +2153,13 @@ function vistaInicio(){
       el('progress',{max:db.meta||12,value:read}),
       el('div',{className:'acts'},
         btn('Explorar libros',()=>{view='explorar';render()},'primario'),
-        btn('Mi librero',()=>{view='biblioteca';render()}))),
+        btn('Mi biblioteca',()=>{view='biblioteca';render()}))),
     seccionAgenda(),
     seccionReportes(),
     el('section',{className:'card'},
       el('h2',{textContent:'Seguir leyendo'}),
       ...(leyendo.length?leyendo.map(bookCard)
-        :[el('p',{textContent:'Aún no tienes un libro en curso. Elige uno en Explorar o en Mi librero y tu contador empezará al abrirlo.'})]))];
+        :[el('p',{textContent:'Aún no tienes un libro en curso. Elige uno en Explorar o en Mi biblioteca y tu contador empezará al abrirlo.'})]))];
 }
 
 function vistaExplorar(){
@@ -2169,29 +2223,29 @@ async function subirPdf(file,titulo,autora,portada=''){
     title:titulo||file.name.replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').trim()||'Mi PDF',
     author:autora||'Mi PDF',cover:portada||'',status:'Por leer',pct:0,note:''});
   save();render();
-  alert(enNube?'Tu PDF quedó en Mi librero y se guarda en tu cuenta ✓'
-    :'Tu PDF quedó en Mi librero, guardado en este dispositivo (pesa más de 2.5 MB y no viaja a la nube).');
+  alert(enNube?'Tu PDF quedó en Mi biblioteca y se guarda en tu cuenta ✓'
+    :'Tu PDF quedó en Mi biblioteca, guardado en este dispositivo (pesa más de 2.5 MB y no viaja a la nube).');
 }
 function seccionSubirPdf(){
   const titulo=el('input',{type:'text',placeholder:'Título (opcional, si no, uso el nombre del archivo)'});
   const autora=el('input',{type:'text',placeholder:'Autora o autor (opcional)'});
-  const estado=el('p',{style:'color:var(--suave);margin:8px 0 0',textContent:'Primero elige tu PDF y después toca Guardar en mi librero.'});
+  const estado=el('p',{style:'color:var(--suave);margin:8px 0 0',textContent:'Primero elige tu PDF y después toca Guardar en mi biblioteca.'});
   const file=el('input',{type:'file',accept:'application/pdf,.pdf',onchange:()=>{
     const elegido=file.files&&file.files[0];
-    estado.textContent=elegido?'PDF elegido: '+elegido.name+'. Toca Guardar en mi librero para agregarlo.':'Primero elige tu PDF y después toca Guardar en mi librero.';
+    estado.textContent=elegido?'PDF elegido: '+elegido.name+'. Toca Guardar en mi biblioteca para agregarlo.':'Primero elige tu PDF y después toca Guardar en mi biblioteca.';
   }});
-  const portada=selectorPortada('',()=>{},'Vista previa lista ✓ Se guardará al tocar Guardar en mi librero.');
-  const guardar=btn('Guardar en mi librero',async()=>{
+  const portada=selectorPortada('',()=>{},'Vista previa lista ✓ Se guardará al tocar Guardar en mi biblioteca.');
+  const guardar=btn('Guardar en mi biblioteca',async()=>{
     const elegido=file.files&&file.files[0];
     if(!elegido){alert('Elige primero tu PDF.');file.focus();return}
     guardar.disabled=true;guardar.textContent='Guardando…';
     try{await subirPdf(elegido,titulo.value.trim(),autora.value.trim(),portada.valor())}
-    finally{guardar.disabled=false;guardar.textContent='Guardar en mi librero'}
+    finally{guardar.disabled=false;guardar.textContent='Guardar en mi biblioteca'}
   },'primario');
   return el('section',{className:'card'},
     el('p',{className:'eyebrow',textContent:'Tu propio PDF'}),
     el('h3',{textContent:'📄 Sube tu PDF y léelo aquí'}),
-    el('p',{style:'color:var(--suave)',textContent:'Elige un PDF de tu teléfono o computadora y toca Guardar en mi librero. Se abre dentro de LiterIA, con tu avance y tus notas. Si pesa hasta 2.5 MB se guarda en tu cuenta; si pesa más, queda en este dispositivo.'}),
+    el('p',{style:'color:var(--suave)',textContent:'Elige un PDF de tu teléfono o computadora y toca Guardar en mi biblioteca. Se abre dentro de LiterIA, con tu avance y tus notas. Si pesa hasta 2.5 MB se guarda en tu cuenta; si pesa más, queda en este dispositivo.'}),
     el('label',{},'Título',titulo),
     el('label',{},'Autora o autor',autora),
     el('label',{},'Tu PDF',file),
@@ -2286,21 +2340,164 @@ function vistaEscribir(){
         btn('Copiar mi libro',async()=>{try{await navigator.clipboard.writeText(textoMiLibro());alert('Tu libro quedó copiado ✓')}catch(e){alert('No se pudo copiar. Descárgalo en texto.')}})))];
 }
 
+/* Mi biblioteca: estanterías por colección con banda pastel, como la foto.
+   Las colecciones viven en db.colecciones y cada libro guarda los ids en
+   b.colecciones; todo viaja en el respaldo existente de la cuenta. */
+const COLORES_COLECCION=[['Lila','#c9a8e8'],['Rosa','#f2b8c6'],['Durazno','#f5c39a'],['Pistacho','#b7d3a8'],['Celeste','#a9cdea'],['Dorado','#ecd28f']];
+const STICKERS_COLECCION=['⭐','🌸','🌙','🦋','✨','🍑'];
+function checklistLibros(estaMarcado){
+  const checks=db.libros.map((b,i)=>{
+    const chk=el('input',{type:'checkbox',value:String(i)});chk.checked=!!estaMarcado(b);
+    return{chk,b,nodo:el('label',{},chk,el('span',{},el('b',{textContent:b.title}),
+      el('small',{textContent:' · '+(b.author||'')+' · '+(b.status||'Por leer')})))};
+  });
+  const nodo=db.libros.length
+    ?el('div',{className:'coleccion-checks'},...checks.map(x=>x.nodo))
+    :el('p',{style:'color:var(--suave)',textContent:'Todavía no tienes libros. Guarda uno desde Explorar o sube tu PDF y después lo agregas aquí.'});
+  return{checks,nodo};
+}
+function dialogoColeccion(coleccion=null){
+  asegurarDatos();
+  const d=$('#d');d.className='';
+  let color=coleccion?.color||COLORES_COLECCION[db.colecciones.length%COLORES_COLECCION.length][1];
+  const nombre=el('input',{type:'text',maxlength:60,value:coleccion?.nombre||'',
+    placeholder:'Ej. Favoritos, Playa, Club de lectura…','aria-label':'Nombre de la colección'});
+  const aviso=el('p',{className:'resena-guardada','aria-live':'polite'});
+  const filaColores=el('div',{className:'coleccion-colores',role:'radiogroup','aria-label':'Color de la banda'});
+  const pintarColores=()=>filaColores.replaceChildren(...COLORES_COLECCION.map(([n,c])=>{
+    const b=btn('',()=>{color=c;pintarColores()},'coleccion-color'+(c===color?' sel':''));
+    b.style.background=c;b.setAttribute('aria-label','Banda '+n);b.setAttribute('aria-pressed',String(c===color));return b;
+  }));
+  pintarColores();
+  const lista=coleccion?null:checklistLibros(()=>false);
+  d.replaceChildren(
+    el('h3',{textContent:coleccion?'Editar colección':'+ Nueva colección'}),
+    el('label',{},'Nombre',nombre),
+    el('p',{style:'font-weight:600;margin:10px 0 0',textContent:'Color de la banda pastel'}),filaColores,
+    ...(lista?[el('p',{style:'font-weight:600;margin:10px 0 0',textContent:'Libros para esta colección'}),lista.nodo]:[]),
+    aviso,
+    el('div',{className:'acts'},
+      btn(coleccion?'Guardar cambios':'Crear colección',()=>{
+        const nom=nombre.value.trim();
+        if(!nom){aviso.textContent='Ponle un nombre a tu colección.';nombre.focus();return}
+        if(coleccion){coleccion.nombre=nom;coleccion.color=color}
+        else{
+          const nueva={id:'col-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),nombre:nom,color};
+          db.colecciones.push(nueva);
+          lista.checks.forEach(x=>{if(x.chk.checked&&!x.b.colecciones.includes(nueva.id))x.b.colecciones.push(nueva.id)});
+          coleccionAbierta=nueva.id;db.prefs.filtro='Todos';
+        }
+        save();d.close();render();
+      },'primario'),
+      ...(coleccion?[btn('Eliminar colección',()=>{
+        if(!confirm('¿Eliminar la colección “'+coleccion.nombre+'”? Tus libros no se borran, solo salen de esta colección.'))return;
+        db.colecciones=db.colecciones.filter(c=>c!==coleccion);
+        db.libros.forEach(b=>{b.colecciones=(b.colecciones||[]).filter(id=>id!==coleccion.id)});
+        if(coleccionAbierta===coleccion.id)coleccionAbierta='';
+        save();d.close();render();
+      })]:[]),
+      btn('Cerrar',()=>d.close())));
+  d.showModal();nombre.focus();
+}
+function dialogoAgregarAColeccion(coleccion){
+  asegurarDatos();
+  const d=$('#d');d.className='';
+  const lista=checklistLibros(b=>(b.colecciones||[]).includes(coleccion.id));
+  d.replaceChildren(
+    el('h3',{textContent:'Agregar libros a “'+coleccion.nombre+'”'}),
+    el('p',{style:'color:var(--suave)',textContent:'Marca los libros que van en esta estantería. Un libro puede estar en varias colecciones.'}),
+    lista.nodo,
+    el('div',{className:'acts'},
+      btn('Guardar',()=>{
+        lista.checks.forEach(x=>{
+          const tiene=x.b.colecciones.includes(coleccion.id);
+          if(x.chk.checked&&!tiene)x.b.colecciones.push(coleccion.id);
+          if(!x.chk.checked&&tiene)x.b.colecciones=x.b.colecciones.filter(id=>id!==coleccion.id);
+        });
+        coleccionAbierta=coleccion.id;db.prefs.filtro='Todos';save();d.close();render();
+      },'primario'),
+      btn('Cerrar',()=>d.close())));
+  d.showModal();
+}
+function portadaEstante(b,indice,total){
+  const btnPortada=btn('',()=>abrirLector(b),'estante-portada');
+  btnPortada.setAttribute('aria-label','Leer '+b.title);
+  if(b.cover&&(b.cover.startsWith('https://')||b.cover.startsWith('data:image/'))){
+    const i=el('img',{src:b.cover,alt:'',loading:'lazy'});
+    i.onerror=()=>{btnPortada.replaceChildren(el('span',{className:'mini-titulo'},el('b',{textContent:b.title}),el('small',{textContent:b.author||''})))};
+    btnPortada.append(i);
+  }else{
+    const fondos=['linear-gradient(160deg,#8b7aa8,#6f5b8f)','linear-gradient(160deg,#dfa47e,#b97a56)','linear-gradient(160deg,#a8b894,#71865a)','linear-gradient(160deg,#c7a15a,#96713a)','linear-gradient(160deg,#b7a6cc,#8b7aa8)'];
+    btnPortada.style.background=fondos[indice%fondos.length];
+    btnPortada.append(el('span',{className:'mini-titulo'},el('b',{textContent:b.title}),el('small',{textContent:b.author||''})));
+  }
+  if(indice===5&&total>6)btnPortada.append(el('span',{className:'estante-mas',textContent:'+'+(total-6)}));
+  return btnPortada;
+}
+function estanteria({id,nombre,color,libros,coleccion=null,indice=0}){
+  const abierta=coleccionAbierta===id;
+  const alternar=()=>{coleccionAbierta=abierta?'':id;render()};
+  const escena=el('div',{className:'estante-escena',onclick:e=>{
+    if(e.target.closest('button'))return;alternar();
+  }},
+    libros.length
+      ?el('div',{className:'estante-portadas'},...libros.slice(0,6).map((b,i)=>portadaEstante(b,i,libros.length)))
+      :el('div',{className:'estante-vacia'},el('span'),el('span'),el('span')),
+    el('div',{className:'estante-banda',style:'background:'+color+'c9'}),
+    el('div',{className:'estante-inicial','aria-hidden':'true',textContent:(nombre.trim().charAt(0)||'L').toUpperCase()}),
+    el('span',{className:'estante-sticker','aria-hidden':'true',textContent:STICKERS_COLECCION[indice%STICKERS_COLECCION.length]}),
+    el('div',{className:'estante-acciones'},
+      (()=>{const b=btn('+',e=>{e.stopPropagation();coleccion?dialogoAgregarAColeccion(coleccion):dialogoColeccion()});
+        b.setAttribute('aria-label',coleccion?'Agregar libros a '+nombre:'Crear una colección');return b})(),
+      (()=>{const b=btn('···',e=>{e.stopPropagation();coleccion?dialogoColeccion(coleccion):dialogoColeccion()});
+        b.setAttribute('aria-label',coleccion?'Opciones de '+nombre:'Crear una colección');return b})()));
+  const nombreBtn=btn(nombre,alternar,'estante-nombre');
+  nombreBtn.setAttribute('aria-expanded',String(abierta));
+  return el('section',{className:'estante'},escena,nombreBtn,
+    el('p',{className:'estante-cuenta'},
+      el('i',{style:'background:'+color}),
+      libros.length+(libros.length===1?' libro':' libros')+(abierta?' · toca para cerrar':' · toca para verlos')),
+    ...(abierta?[el('div',{className:'estante-libros'},
+      ...(libros.length?libros.map(bookCard)
+        :[el('p',{style:'color:var(--suave);text-align:center',textContent:'Esta colección está vacía. Toca + para agregar tus libros.'})]))]:[]));
+}
 function vistaBiblioteca(){
+  asegurarDatos();
   const year=new Date().getFullYear();
   const read=db.libros.filter(b=>b.done===year).length;
   const meta=el('input',{type:'number',min:1,value:db.meta||12,onchange:()=>{db.meta=Math.max(1,+meta.value||1);save();render()}});
-  const filtro=el('select',{},...['Todos','Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
-  filtro.value=db.prefs.filtro||'Todos';
-  filtro.onchange=()=>{db.prefs.filtro=filtro.value;save();render()};
-  const lista=db.libros.filter(b=>filtro.value==='Todos'||(b.status||'Por leer')===filtro.value);
+  const filtros=['Todos','Leyendo','Por leer','Leído'];
+  const filtroActual=filtros.includes(db.prefs.filtro)?db.prefs.filtro:'Todos';
+  const cuenta=f=>f==='Todos'?db.libros.length:db.libros.filter(b=>(b.status||'Por leer')===f).length;
+  const filtrados=db.libros.filter(b=>filtroActual==='Todos'||(b.status||'Por leer')===filtroActual);
+  const estantes=[];
+  db.colecciones.forEach((c,i)=>{
+    const libros=filtrados.filter(b=>(b.colecciones||[]).includes(c.id));
+    if(filtroActual==='Todos'||libros.length)
+      estantes.push({id:c.id,nombre:c.nombre,color:c.color,libros,coleccion:c,indice:i});
+  });
+  const sinColeccion=filtrados.filter(b=>!(b.colecciones||[]).length);
+  if(sinColeccion.length||!db.colecciones.length)
+    estantes.push({id:'__sin_coleccion',nombre:db.colecciones.length?'Sin colección':'Todos mis libros',
+      color:'#c9a8e8',libros:sinColeccion,coleccion:null,indice:db.colecciones.length});
+  if(coleccionAbierta===null&&estantes.length)coleccionAbierta=estantes[0].id;
   const file=el('input',{type:'file',accept:'.json',onchange:async()=>{
     try{const o=JSON.parse(await file.files[0].text());if(!valid(o))throw 0;
-      if(confirm('Esto reemplaza tu biblioteca. ¿Continuar?')){db={...db,...o};save();render()}
+      if(confirm('Esto reemplaza tu biblioteca. ¿Continuar?')){db={...db,...o};coleccionAbierta=null;save();render()}
     }catch(e){alert('Ese archivo no es un respaldo válido.')}}});
   const resenados=db.libros.filter(b=>b.calificacion);
   const promResenas=resenados.length?(resenados.reduce((a,b)=>a+b.calificacion,0)/resenados.length).toFixed(1):null;
-  return [el('h2',{textContent:'Mi librero'}),seccionSubirPdf(),
+  return [
+    el('div',{className:'biblio-cab'},
+      el('h2',{textContent:'Mi biblioteca'}),
+      el('p',{textContent:db.libros.length+(db.libros.length===1?' libro':' libros')+' · tus colecciones, como estanterías'})),
+    el('div',{className:'biblio-filtros',role:'group','aria-label':'Filtrar por estado'},
+      ...filtros.map(f=>{const b=btn(f+' ('+cuenta(f)+')',()=>{db.prefs.filtro=f;save();render()},
+        filtroActual===f?'on':'');b.setAttribute('aria-pressed',String(filtroActual===f));return b})),
+    btn('+ Nueva colección',()=>dialogoColeccion(),'nueva-coleccion'),
+    ...(estantes.length?estantes.map(estanteria)
+      :[el('p',{style:'color:var(--suave)',textContent:'Ningún libro en ese estado. Cambia el filtro o guarda libros desde Explorar.'})]),
+    ...(db.libros.length?[]:[el('p',{style:'color:var(--suave)',textContent:'Guarda libros desde Explorar o sube tu propio PDF y aparecerán en tu biblioteca. Después crea colecciones y acomódalos en tus estanterías.'})]),
     ...(resenados.length?[el('section',{className:'card'},
       el('h3',{textContent:'⭐ Mis reseñas ('+resenados.length+')'}),
       el('p',{textContent:'Tu promedio: ★ '+promResenas+' de 5 · guardadas en tu cuenta'}),
@@ -2309,8 +2506,7 @@ function vistaBiblioteca(){
         ...(b.opinion?[el('span',{className:'resena-opinion',textContent:' — “'+b.opinion+'”'})]:[]))))]:[]),
     el('section',{className:'card'},el('label',{},'Meta '+year+': '+read+' de '+(db.meta||12)+' libros leídos',
       el('progress',{max:db.meta||12,value:read}),'Mi meta del año',meta)),
-    el('label',{},'Filtrar por estado',filtro),
-    ...(lista.length?lista.map(bookCard):[el('p',{textContent:db.libros.length?'Ningún libro en ese estado.':'Guarda libros desde Explorar o sube tu propio PDF y aparecerán en tu librero.'})]),
+    seccionSubirPdf(),
     el('div',{className:'acts'},btn('Descargar respaldo',()=>descargar('literia.json',JSON.stringify(db,null,2)))),
     el('label',{},'Restaurar respaldo',file)];
 }
@@ -2400,7 +2596,7 @@ function render(){
   $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=false;
   const nombre=(db.prefs.perfil?.nombre||user.user_metadata?.nombre||'').trim().split(' ')[0];
   const tabs=el('nav',{className:'tabs'},
-    ...[['inicio','Inicio'],['explorar','Explorar'],['biblioteca','Mi librero'],['escribir','Escribe tu libro'],['perfil','Perfil']].map(([k,t])=>{
+    ...[['inicio','Inicio'],['explorar','Explorar'],['biblioteca','Mi biblioteca'],['escribir','Escribe tu libro'],['perfil','Perfil']].map(([k,t])=>{
       const b=btn('',()=>{if(view==='lector')finalizarSesion();view=k;render()},k===view?'on':'');
       b.innerHTML=iconos[k]+'<span>'+t+'</span>';return b;
     }));
@@ -2417,15 +2613,15 @@ $('#salirBtn').onclick=async()=>{
   finalizarSesion();
   await subirNube();
   try{localStorage.removeItem(cacheKey())}catch(e){}
-  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};view='inicio';results=[];msg='';
+  await sb.auth.signOut();user=null;acceso=null;db={libros:[],colecciones:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};coleccionAbierta=null;view='inicio';results=[];msg='';
   await cargarResenas();landing();
 };
 /* Asistente: buhita lectora, sin IA externa */
 function abrirAsistente(){
   const d=$('#d');d.className='';
-  const buscar=el('input',{type:'search',placeholder:'Busca un módulo o un libro de tu librero'});
+  const buscar=el('input',{type:'search',placeholder:'Busca un módulo o un libro de tu biblioteca'});
   const resultados=el('div',{});
-  const modulos=[['inicio','Inicio','Tu agenda y tus reportes de lectura'],['explorar','Explorar','Descubre libros nuevos'],['biblioteca','Mi librero','Tus libros, tu meta y tu propio PDF'],['escribir','Escribe tu libro','Tu historia, capítulo a capítulo'],['perfil','Perfil','Tu cuenta y tu suscripción']];
+  const modulos=[['inicio','Inicio','Tu agenda y tus reportes de lectura'],['explorar','Explorar','Descubre libros nuevos'],['biblioteca','Mi biblioteca','Tus estanterías por colección, tu meta y tu propio PDF'],['escribir','Escribe tu libro','Tu historia, capítulo a capítulo'],['perfil','Perfil','Tu cuenta y tu suscripción']];
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   function pintar(){
     const t=norm(buscar.value.trim());
@@ -2452,13 +2648,14 @@ function abrirAsistente(){
       btn('Copiar mensaje',async()=>{try{await navigator.clipboard.writeText(texto.value);alert('Mensaje copiado ✓')}catch(e){texto.select()}}),
       el('a',{className:'btn primario',href:'https://wa.me/?text='+E(texto.value),target:'_blank',rel:'noopener',textContent:'Enviar por WhatsApp',onclick:e=>{e.currentTarget.href='https://wa.me/?text='+E(texto.value)}})),
     el('h3',{textContent:'Preguntas frecuentes'}),
-    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar en mi librero” y aparecerá en Mi librero.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar en mi biblioteca” y aparecerá en Mi biblioteca.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo creo una colección?'}),el('p',{textContent:'En Mi biblioteca toca “+ Nueva colección”, ponle nombre, elige el color de su banda pastel y marca los libros que van ahí. Con el + de cada estantería agregas o quitas libros, y un libro puede estar en varias colecciones.'})),
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
-    el('details',{},el('summary',{textContent:'¿Mi librero se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
+    el('details',{},el('summary',{textContent:'¿Mi biblioteca se guarda sola?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
     el('details',{},el('summary',{textContent:'¿Cómo resalto una frase?'}),el('p',{textContent:'Mientras lees, toca el botón 🖍️ Resaltar que siempre está abajo a la izquierda, selecciona tu frase con el dedo o toca un párrafo, y elige un color pastel. Tus frases quedan en “Mis frases resaltadas” y en tus notas, guardadas en tu cuenta. En tu propio PDF se lee en vista Texto, con párrafos seleccionables; con “PDF original” ves la página tal cual.'})),
     el('details',{},el('summary',{textContent:'¿LiterIA me puede leer mi libro?'}),el('p',{textContent:'Sí. Dentro del lector toca el botón 🔊 Escuchar (abajo a la izquierda) y te leo en español desde donde vas, con el párrafo que va en dorado. Puedes pausar, continuar, cambiar la velocidad y la voz, tocar un párrafo para empezar ahí, y al terminar la parte o página sigo sola con la siguiente. En tu propio PDF funciona en la vista Texto; en PDF original o páginas escaneadas no hay texto que leer.'})),
-    el('details',{},el('summary',{textContent:'¿Cómo reseño un libro?'}),el('p',{textContent:'En Mi librero toca “⭐ Reseñar” en el libro (o dentro del lector, en “Reseña este libro”, abajo de tus notas): elige de 1 a 5 estrellas, escribe tu opinión si quieres y toca Guardar reseña. Queda en tu cuenta y la ves en tu librero y en “Mis reseñas”. Puedes editarla o quitarla cuando quieras.'})),
-    el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo reseño un libro?'}),el('p',{textContent:'En Mi biblioteca toca “⭐ Reseñar” en el libro (o dentro del lector, en “Reseña este libro”, abajo de tus notas): elige de 1 a 5 estrellas, escribe tu opinión si quieres y toca Guardar reseña. Queda en tu cuenta y la ves en tu biblioteca y en “Mis reseñas”. Puedes editarla o quitarla cuando quieras.'})),
+    el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi biblioteca, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
     el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Puedes subir la portada de tu libro, escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
     el('details',{},el('summary',{textContent:'¿Cuánto cuesta y cómo uso mi código de fundadora?'}),el('p',{textContent:'LiterIA cuesta $69 MXN al mes o $599 MXN al año. Las primeras 50 fundadoras pagan $39 MXN al mes: canjea tu código en la pantalla de activación o en la sección Precio y aparecerá tu pago de $39.'})),
     el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
