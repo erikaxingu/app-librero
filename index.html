@@ -687,7 +687,7 @@ function landing(){
       el('img',{className:'hero-logo',src:'logo.png?v=17',alt:'LiterIA'}),
       el('p',{className:'eyebrow',textContent:'Hecha para lectoras'}),
       el('h1',{textContent:'Tu próximo clásico está a un toque.'}),
-      el('p',{textContent:'LiterIA te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}),
+      el('p',{textContent:'LiterIA te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}), el('p',{},el('b',{textContent:'Libre de publicidad'})),
       el('div',{className:'acts',style:'justify-content:center'},
         btn('Crear mi cuenta',()=>authForm('signup'),'primario'),
         btn('Ya tengo cuenta',()=>authForm('login')),
