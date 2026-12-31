@@ -126,7 +126,9 @@ summary{font-weight:700;cursor:pointer}
 .pdf-texto .endOfContent{pointer-events:none;-webkit-user-select:none;user-select:none}
 .lector-texto ::selection,.pdf-texto ::selection{background:rgba(247,200,216,.75)}
 body.resalto-tocar .lector-texto p{outline:1px dashed var(--dorado);outline-offset:3px;border-radius:6px;cursor:pointer}
-body.resalto-tocar .pdf-texto span{outline:1px dashed rgba(199,161,90,.8);cursor:pointer}
+body.resalto-tocar .pdf-pagina-wrap{outline:3px solid var(--dorado);outline-offset:2px;cursor:pointer;touch-action:manipulation}
+.resaltador-fijo .resaltar-btn.activo{background:var(--dorado);color:#3a2f2a;transform:scale(1.04)}
+.pdf-resalto-previa{position:absolute;z-index:4;border:2px solid var(--dorado);background:rgba(243,226,167,.68);border-radius:4px;pointer-events:none;box-sizing:border-box}
 .resaltador-fijo{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(94vw,440px)}
 .resaltador-fijo .resaltar-btn{min-height:52px;padding:12px 20px;border-radius:999px;background:var(--boton);color:var(--boton-tinta);border:2px solid var(--dorado);font-weight:800;font-size:17px;box-shadow:0 12px 30px rgba(60,45,20,.32)}
 .resaltador-panel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--superficie);border:1px solid var(--borde);border-radius:20px;padding:10px 12px;box-shadow:0 14px 34px rgba(60,45,20,.28)}
@@ -203,7 +205,7 @@ const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,classNa
 const esc=s=>String(s??'');
 let user=null,acceso=null,view='inicio',source='Open Library',q='',categoria='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
-let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoActual=null,dibujarResaltosPdfActual=null,seleccionResalto=null,modoTocarResalto=false;
+let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoActual=null,dibujarResaltosPdfActual=null,seleccionResalto=null,modoTocarResalto=false,inicioToqueResalto=null,ultimoToqueResalto=0;
 let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url)||b.fuente==='Mi PDF');
@@ -846,18 +848,25 @@ function asegurarEnLibrero(){
   if(!Array.isArray(mine.resaltados))mine.resaltados=[];
   return mine;
 }
+function limpiarPreviaResalto(){document.querySelectorAll('.pdf-resalto-previa').forEach(x=>x.remove())}
+function feedbackBotonResalto(){
+  const b=document.querySelector('#resaltarBtn');if(!b)return;
+  b.classList.toggle('activo',modoTocarResalto);
+  b.setAttribute('aria-pressed',modoTocarResalto?'true':'false');
+  b.textContent=!modoTocarResalto?'🖍️ Resaltar':(seleccionResalto?'🎨 Elige un color':'👆 Toca un renglón');
+}
 function quitarResaltadorFijo(){
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
+  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');limpiarPreviaResalto();
   document.querySelectorAll('#resaltadorFijo,.resaltador-bar').forEach(x=>x.remove());
 }
 function ocultarBarraResalto(){
   /* Solo colapsa el panel: el botón 🖍️ Resaltar queda siempre visible en el lector */
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
+  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');limpiarPreviaResalto();
   document.querySelectorAll('.resaltador-bar').forEach(x=>x.remove());
   const panel=document.querySelector('#resaltadorPanel');
   if(panel)panel.hidden=true;
   const b=document.querySelector('#resaltarBtn');
-  if(b)b.setAttribute('aria-expanded','false');
+  if(b){b.setAttribute('aria-expanded','false');feedbackBotonResalto()}
 }
 function asegurarResaltadorFijo(){
   if(view!=='lector'||!lector){quitarResaltadorFijo();return null}
@@ -866,12 +875,13 @@ function asegurarResaltadorFijo(){
   const panel=el('div',{id:'resaltadorPanel',className:'resaltador-panel',role:'toolbar','aria-label':'Resaltar una frase'});
   panel.hidden=true;
   const boton=btn('🖍️ Resaltar',()=>{
-    if(!panel.hidden){ocultarBarraResalto();return}
-    if(!revisarSeleccionResalto())window.getSelection()?.removeAllRanges();
+    if(!panel.hidden){seleccionResalto=null;ocultarBarraResalto();window.getSelection()?.removeAllRanges();return}
+    if(!revisarSeleccionResalto()){seleccionResalto=null;window.getSelection()?.removeAllRanges()}
     mostrarBarraResalto();
   },'resaltar-btn');
   boton.id='resaltarBtn';
   boton.setAttribute('aria-expanded','false');
+  boton.setAttribute('aria-pressed','false');
   boton.setAttribute('aria-label','Resaltar una frase de lo que estás leyendo');
   fijo=el('div',{id:'resaltadorFijo',className:'resaltador-fijo'},panel,boton);
   document.body.append(fijo);
@@ -884,13 +894,15 @@ function abrirPanelResalto(...nodos){
   panel.hidden=false;
   fijo.querySelector('#resaltarBtn').setAttribute('aria-expanded','true');
 }
-function mostrarBarraResalto(){
+function mostrarBarraResalto(mensaje){
+  /* Resaltar activo: tocar la página elige el renglón; tocar otro lo cambia. */
+  modoTocarResalto=true;document.body.classList.add('resalto-tocar');
   const ayuda=seleccionResalto
-    ?el('div',{className:'resaltador-ayuda'},'Frase lista ✨ Toca un color:',
+    ?el('div',{className:'resaltador-ayuda'},'✓ Renglón listo. Toca un color, o toca otro renglón:',
         el('blockquote',{textContent:'“'+(seleccionResalto.texto.length>140?seleccionResalto.texto.slice(0,140)+'…':seleccionResalto.texto)+'”'}))
     :el('div',{className:'resaltador-ayuda'},
-        'Mantén presionada una frase y arrastra para seleccionarla, o toca el párrafo o renglón que quieres resaltar. Después toca un color:');
-  if(!seleccionResalto){modoTocarResalto=true;document.body.classList.add('resalto-tocar')}
+        mensaje||'👆 Toca un renglón de la página. Se marca al instante y luego eliges el color:');
+  feedbackBotonResalto();
   abrirPanelResalto(ayuda,
     ...Object.entries(COLORES_RESALTO).map(([nombre,color])=>{
       const b=btn('',()=>guardarResalto(nombre),'muestra-resalto');
@@ -901,7 +913,8 @@ function mostrarBarraResalto(){
     btn('✕',()=>{seleccionResalto=null;ocultarBarraResalto();window.getSelection()?.removeAllRanges()},'pill'));
 }
 function mostrarBarraQuitar(id){
-  seleccionResalto=null;modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
+  seleccionResalto=null;modoTocarResalto=false;document.body.classList.remove('resalto-tocar');limpiarPreviaResalto();
+  feedbackBotonResalto();
   abrirPanelResalto(
     el('b',{textContent:'Frase resaltada'}),
     btn('Quitar resaltado',()=>quitarResalto(id)),
@@ -909,7 +922,7 @@ function mostrarBarraQuitar(id){
 }
 function guardarResalto(color){
   if(!lector)return;
-  if(!seleccionResalto){mostrarBarraResalto();return}
+  if(!seleccionResalto){mostrarBarraResalto('👆 Primero toca un renglón de la página:');return}
   const mine=asegurarEnLibrero();
   mine.resaltados.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),
     texto:seleccionResalto.texto,color,tipo:seleccionResalto.tipo,
@@ -926,7 +939,7 @@ function guardarResalto(color){
   seleccionResalto=null;ocultarBarraResalto();
   window.getSelection()?.removeAllRanges();
   const rb=document.querySelector('#resaltarBtn');
-  if(rb){rb.textContent='✓ Resaltado';setTimeout(()=>{if(rb.isConnected)rb.textContent='🖍️ Resaltar'},1600)}
+  if(rb){rb.textContent='✓ Resaltado';setTimeout(()=>{if(rb.isConnected&&!modoTocarResalto)feedbackBotonResalto()},1600)}
   save();refrescarListaResaltados();
   if(repintarTextoActual){const y=window.scrollY;repintarTextoActual();window.scrollTo(0,y)}
   if(dibujarResaltosPdfActual)dibujarResaltosPdfActual();
@@ -990,20 +1003,55 @@ function parrafoConResaltos(textoParrafo){
    seleccionResalto aunque iOS colapse la selección al tocar un color. */
 function limpiarSeleccionResalto(){window.getSelection()?.removeAllRanges()}
 function elementoDe(n){return n?.nodeType===1?n:n?.parentElement}
-function elegirRenglonPdf(span){
-  const capa=span.closest('.pdf-texto'),wrap=span.closest('.pdf-pagina-wrap');
-  if(!capa||!wrap)return false;
-  const r0=span.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
-  const linea=[...capa.querySelectorAll('span')].filter(x=>{
-    const r=x.getBoundingClientRect();
-    return r.width>0&&Math.abs(r.top-r0.top)<Math.max(4,r0.height*.55);
-  }).sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
-  const texto=linea.map(x=>x.textContent||'').join(' ').replace(/\s+/g,' ').trim();
+/* Simple y directo: con Resaltar activo, tocar cualquier punto de la página
+   elige el renglón más cercano por coordenadas de los spans de la capa de
+   texto. No hace falta atinarle a un span invisible ni seleccionar arrastrando. */
+function elegirRenglonPdfEnPunto(clientX,clientY){
+  const wraps=[...document.querySelectorAll('.pdf-pagina-wrap')];
+  let wrap=null,wr=null;
+  for(const w of wraps){
+    const r=w.getBoundingClientRect();
+    if(clientX>=r.left-28&&clientX<=r.right+28&&clientY>=r.top-28&&clientY<=r.bottom+28){wrap=w;wr=r;break}
+  }
+  if(!wrap)return false;
+  const capa=wrap.querySelector('.pdf-texto');
+  const spans=capa?[...capa.querySelectorAll('span')]
+    .map(x=>({x,r:x.getBoundingClientRect(),t:(x.textContent||'').trim()}))
+    .filter(s=>s.t&&s.r.width>0&&s.r.height>0):[];
+  if(!spans.length){
+    seleccionResalto=null;limpiarPreviaResalto();
+    mostrarBarraResalto('Este PDF no trae texto para resaltar en esta página.');
+    return true;
+  }
+  /* Renglón más cercano al toque, aunque el dedo caiga entre renglones. */
+  const distY=s=>clientY<s.r.top?s.r.top-clientY:(clientY>s.r.bottom?clientY-s.r.bottom:0);
+  const ref=spans.reduce((a,s)=>distY(s)<distY(a)?s:a,spans[0]);
+  const centroRef=(ref.r.top+ref.r.bottom)/2;
+  const tol=Math.max(7,ref.r.height*.75);
+  const linea=spans.filter(s=>Math.abs((s.r.top+s.r.bottom)/2-centroRef)<=tol)
+    .sort((a,b)=>a.r.left-b.r.left);
+  const texto=linea.map(s=>s.t).join(' ').replace(/\s+/g,' ')
+    .replace(/\s+([,.;:!?%»”])/g,'$1').replace(/([«“(])\s+/g,'$1').trim();
   if(texto.length<2)return false;
-  const rects=linea.map(x=>{const r=x.getBoundingClientRect();return{x:Math.max(0,(r.left-wr.left)/wr.width),y:Math.max(0,(r.top-wr.top)/wr.height),w:Math.min(1,r.width/wr.width),h:Math.min(1,r.height/wr.height)}});
+  const rects=linea.map(s=>{
+    const x=Math.max(0,(s.r.left-wr.left)/wr.width),y=Math.max(0,(s.r.top-wr.top)/wr.height);
+    return{x,y,w:Math.min(1-x,s.r.width/wr.width),h:Math.min(1-y,s.r.height/wr.height)};
+  }).filter(r=>r.w>0&&r.h>0);
   seleccionResalto={texto,tipo:'pdf',parte:lectorParteActual,contexto:lectorContextoActual,pagina:lectorPaginaPdf,rects};
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
-  limpiarSeleccionResalto();mostrarBarraResalto();return true;
+  limpiarSeleccionResalto();
+  /* Feedback inmediato: el renglón se pinta en la página antes de elegir color. */
+  limpiarPreviaResalto();
+  for(const rc of rects){
+    wrap.append(el('div',{className:'pdf-resalto-previa',
+      style:'left:'+(rc.x*100)+'%;top:'+(rc.y*100)+'%;width:'+(rc.w*100)+'%;height:'+(rc.h*100)+'%'}));
+  }
+  try{navigator.vibrate?.(25)}catch(e){}
+  mostrarBarraResalto();
+  return true;
+}
+function elegirRenglonPdf(span){
+  const r=span.getBoundingClientRect();
+  return elegirRenglonPdfEnPunto(r.left+r.width/2,r.top+r.height/2);
 }
 function revisarSeleccionResalto(){
   if(view!=='lector'||!lector)return false;
@@ -1021,7 +1069,9 @@ function revisarSeleccionResalto(){
     const texto=spans.map(x=>x.textContent||'').join(' ').replace(/\s+/g,' ').trim();
     /* iOS a veces selecciona la página entera: no es una frase, pasa a tocar renglón */
     if(texto.length<2||texto.length>800||(todos.length>8&&spans.length>=todos.length*.9)){
-      limpiarSeleccionResalto();seleccionResalto=null;mostrarBarraResalto();return false;
+      limpiarSeleccionResalto();
+      if(!seleccionResalto)mostrarBarraResalto();
+      return false;
     }
     const wrap=pdfA.closest('.pdf-pagina-wrap');if(!wrap)return false;
     const wr=wrap.getBoundingClientRect();
@@ -1037,7 +1087,6 @@ function revisarSeleccionResalto(){
     if(a?.closest?.('.pdf-visor,.pdf-controles,.lector-barra')||f?.closest?.('.pdf-visor,.pdf-controles,.lector-barra'))limpiarSeleccionResalto();
     return false;
   }
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
   mostrarBarraResalto();
   return true;
 }
@@ -1051,28 +1100,37 @@ document.addEventListener('selectionchange',()=>{
   if(e.target?.closest?.('#resaltadorFijo'))return;
   setTimeout(revisarSeleccionResalto,80);
 },{passive:true}));
-/* Modo tocar: si seleccionar con el dedo cuesta, tocar el párrafo/renglón lo elige.
-   En PDF se captura el toque antes de que iOS arme una selección de página entera. */
+/* Resaltar activo: tocar la página elige el renglón por coordenadas (no importa
+   si el dedo cae en un hueco entre spans). Deslizar/scroll no elige nada. */
+document.addEventListener('touchstart',e=>{
+  if(!modoTocarResalto)return;
+  const t=e.changedTouches[0];
+  inicioToqueResalto=t?{x:t.clientX,y:t.clientY}:null;
+},{capture:true,passive:true});
 document.addEventListener('touchend',e=>{
   if(!modoTocarResalto||view!=='lector'||!lector)return;
-  const span=e.target?.closest?.('.pdf-texto span');
-  if(!span)return;
-  e.preventDefault();e.stopPropagation();elegirRenglonPdf(span);
+  if(e.target?.closest?.('#resaltadorFijo'))return;
+  const t=e.changedTouches[0];if(!t)return;
+  if(inicioToqueResalto&&Math.hypot(t.clientX-inicioToqueResalto.x,t.clientY-inicioToqueResalto.y)>16)return;
+  if(elegirRenglonPdfEnPunto(t.clientX,t.clientY)){
+    ultimoToqueResalto=Date.now();
+    e.preventDefault();e.stopPropagation();
+  }
 },{capture:true,passive:false});
 document.addEventListener('click',e=>{
   if(!modoTocarResalto||view!=='lector'||!lector)return;
   if(e.target?.closest?.('#resaltadorFijo'))return;
-  const span=e.target?.closest?.('.pdf-texto span');
-  const parrafo=e.target?.closest?.('.lector-texto p');
-  if(!span&&!parrafo)return;
-  e.preventDefault();e.stopPropagation();
-  if(span){elegirRenglonPdf(span);return}else{
-    const texto=(parrafo.textContent||'').replace(/\s+/g,' ').trim().slice(0,1000);
-    if(texto.length<2)return;
-    seleccionResalto={texto,tipo:'texto',parte:lectorParteActual,contexto:lectorContextoActual,
-      pagina:lectorPaginaPdf,rects:[]};
+  if(Date.now()-ultimoToqueResalto<700)return;
+  if(elegirRenglonPdfEnPunto(e.clientX,e.clientY)){
+    e.preventDefault();e.stopPropagation();return;
   }
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');
+  const parrafo=e.target?.closest?.('.lector-texto p');
+  if(!parrafo)return;
+  e.preventDefault();e.stopPropagation();
+  const texto=(parrafo.textContent||'').replace(/\s+/g,' ').trim().slice(0,1000);
+  if(texto.length<2)return;
+  seleccionResalto={texto,tipo:'texto',parte:lectorParteActual,contexto:lectorContextoActual,
+    pagina:lectorPaginaPdf,rects:[]};
   limpiarSeleccionResalto();mostrarBarraResalto();
 },true);
 function controlesLector(){
@@ -1824,7 +1882,7 @@ function abrirAsistente(){
     el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar en mi librero” y aparecerá en Mi librero.'})),
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
     el('details',{},el('summary',{textContent:'¿Mi librero se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
-    el('details',{},el('summary',{textContent:'¿Cómo resalto una frase?'}),el('p',{textContent:'Mientras lees, toca el botón 🖍️ Resaltar que siempre está abajo a la izquierda: mantén presionada una frase para seleccionarla o toca el párrafo o renglón, y luego toca un color pastel. Tus frases quedan en “Mis frases resaltadas”, guardadas en tu cuenta, y puedes quitarlas cuando quieras. Funciona en los libros de texto y en tu propio PDF.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo resalto una frase?'}),el('p',{textContent:'Mientras lees, toca el botón 🖍️ Resaltar que siempre está abajo a la izquierda y luego toca el renglón de la página: se marca al instante y solo eliges un color pastel. Tus frases quedan en “Mis frases resaltadas”, guardadas en tu cuenta, y puedes quitarlas cuando quieras. Funciona en los libros de texto y en tu propio PDF.'})),
     el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
     el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Puedes subir la portada de tu libro, escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
     el('details',{},el('summary',{textContent:'¿Cuánto cuesta y cómo uso mi código de fundadora?'}),el('p',{textContent:'LiterIA cuesta $69 MXN al mes o $599 MXN al año. Las primeras 50 fundadoras pagan $39 MXN al mes: canjea tu código en la pantalla de activación o en la sección Precio y aparecerá tu pago de $39.'})),
