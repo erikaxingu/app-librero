@@ -152,14 +152,32 @@ async function bajarNube(){
   if(db.prefs.tema)aplicarTema(db.prefs.tema,false);
 }
 const E=encodeURIComponent;
-const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+const get=async(u,{timeout=30000,signal}={})=>{const c=new AbortController();let vencio=false;const t=setTimeout(()=>{vencio=true;c.abort()},timeout);const alAbortar=()=>c.abort();if(signal){if(signal.aborted)c.abort();else signal.addEventListener('abort',alAbortar,{once:true})}try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('http');return await r.json()}catch(e){if(vencio){const x=new Error('timeout');x.name='TimeoutError';throw x}throw e}finally{clearTimeout(t);if(signal)signal.removeEventListener('abort',alAbortar)}};
 const getText=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.text()}finally{clearTimeout(t)}};
 /* Fuentes abiertas conservadas del archivo original de Erika */
 const SRC={
-'Open Library':async s=>(await get('https://openlibrary.org/search.json?limit=30&fields=key,title,author_name,cover_i,ia&q='+E((s||'literatura')+' language:spa ebook_access:public'))).docs.map(b=>({fuente:'Open Library',ia:b.ia?.[0]||'',olKey:b.key||'',url:b.ia?.[0]?'https://archive.org/details/'+E(b.ia[0]):'https://openlibrary.org'+b.key,title:b.title,author:b.author_name?.join(', ')||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''})),
-'Gutenberg':async s=>(await get('https://gutendex.com/books/?languages=es'+(s?'&search='+E(s):''))).results.map(b=>({fuente:'Gutenberg',gutenbergId:b.id,formatos:b.formats||{},url:'https://www.gutenberg.org/ebooks/'+b.id,title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||''})),
-'Wikisource':async s=>(await get('https://es.wikisource.org/w/api.php?action=query&list=search&srlimit=30&format=json&origin=*&srsearch='+E(s||'poesía'))).query.search.map(b=>({fuente:'Wikisource',wikiTitle:b.title,url:'https://es.wikisource.org/wiki/'+E(b.title.replace(/ /g,'_')),title:b.title,author:'Wikisource',cover:''}))};
-async function search(){const n=++turn;msg='Buscando…';results=[];render();try{const r=await SRC[source](q);if(n!==turn)return;results=r;msg=r.length?'':'Sin resultados. Prueba con otra palabra u otra fuente.'}catch(e){if(n!==turn)return;msg='Esta fuente no respondió. Intenta de nuevo o elige otra.'}render()}
+'Open Library':async(s,signal)=>(await get('https://openlibrary.org/search.json?limit=20&fields=key,title,author_name,cover_i,ia&q='+E((s||'literatura')+' language:spa ebook_access:public'),{timeout:8000,signal})).docs.slice(0,20).map(b=>({fuente:'Open Library',ia:b.ia?.[0]||'',olKey:b.key||'',url:b.ia?.[0]?'https://archive.org/details/'+E(b.ia[0]):'https://openlibrary.org'+b.key,title:b.title,author:b.author_name?.join(', ')||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''})),
+'Gutenberg':async(s,signal)=>(await get('https://gutendex.com/books/?languages=es'+(s?'&search='+E(s):''),{timeout:8000,signal})).results.slice(0,20).map(b=>({fuente:'Gutenberg',gutenbergId:b.id,formatos:b.formats||{},url:'https://www.gutenberg.org/ebooks/'+b.id,title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||''})),
+'Wikisource':async(s,signal)=>(await get('https://es.wikisource.org/w/api.php?action=query&list=search&srlimit=20&format=json&origin=*&srsearch='+E(s||'poesía'),{timeout:8000,signal})).query.search.slice(0,20).map(b=>({fuente:'Wikisource',wikiTitle:b.title,url:'https://es.wikisource.org/wiki/'+E(b.title.replace(/ /g,'_')),title:b.title,author:'Wikisource',cover:''}))};
+let busquedaCtrl=null,busquedaError=false;
+async function search(){
+  if(busquedaCtrl)busquedaCtrl.abort();
+  const ctrl=new AbortController();busquedaCtrl=ctrl;
+  const n=++turn,fuente=source;
+  busquedaError=false;msg='Buscando en '+fuente+'…';results=[];render();
+  try{
+    const r=await SRC[fuente](q,ctrl.signal);
+    if(n!==turn)return;
+    results=r;msg=r.length?'':'Sin resultados. Prueba con otra palabra u otra fuente.';
+  }catch(e){
+    if(n!==turn||e?.name==='AbortError')return;
+    busquedaError=true;
+    msg=e?.name==='TimeoutError'
+      ?fuente+' tardó demasiado en responder. Revisa tu conexión o inténtalo otra vez.'
+      :'Esta fuente no respondió. Intenta de nuevo o elige otra.';
+  }
+  if(n===turn)render();
+}
 const svgLibro='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 10c-4-3.4-9-4.6-15-4v30c6-.6 11 .6 15 4 4-3.4 9-4.6 15-4V6c-6-.6-11 .6-15 4Z"/><path d="M24 10v30" stroke="#c9a24b"/><path d="M14 14c2.4-.2 4.6.2 6.5 1.2M14 20c2.4-.2 4.6.2 6.5 1.2M27.5 15.2C29.4 14.2 31.6 13.8 34 14" stroke="#e58aa5"/></svg>';
 const buhita='<svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="26" ry="30" fill="#1f5c4a"/><ellipse cx="50" cy="66" rx="16" ry="19" fill="#faf6ef"/><path d="M30 34l-6-12 14 6M70 34l6-12-14 6" fill="#1f5c4a"/><circle cx="41" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="59" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="41" cy="44" r="3.4" fill="#2f2a24"/><circle cx="59" cy="44" r="3.4" fill="#2f2a24"/><path d="M46 53l4 5 4-5Z" fill="#e58aa5"/><circle cx="33" cy="54" r="4" fill="#e58aa5" opacity=".65"/><circle cx="67" cy="54" r="4" fill="#e58aa5" opacity=".65"/><path d="M28 74c7-3 14-3 22 2 8-5 15-5 22-2v14c-7-3-14-3-22 2-8-5-15-5-22-2Z" fill="#c9a24b"/><path d="M50 76v14" stroke="#8a6d24" stroke-width="2"/><path d="M40 90h7M53 90h7" stroke="#e58aa5" stroke-width="4" stroke-linecap="round"/></svg>';
 function arte(tipo){
@@ -611,7 +629,9 @@ function vistaExplorar(){
     el('form',{onsubmit:e=>{e.preventDefault();q=i.value.trim();search()}},i),
     el('div',{className:'acts'},...Object.keys(SRC).map(s=>btn(s,()=>{source=s;search()},s===source?'on pill':'pill'))),
     el('div',{className:'acts'},...['Poesía','Novela','Cuento','Historia','Filosofía','Teatro'].map(c=>btn(c,()=>{q=c;search()},'pill'))),
-    el('p',{textContent:msg}),...results.map(bookCard)];
+    el('p',{textContent:msg}),
+    ...(busquedaError?[el('div',{className:'acts'},btn('Reintentar',()=>search(),'primario'))]:[]),
+    ...results.map(bookCard)];
 }
 function descargar(nombre,contenido,tipo='application/json'){
   const a=el('a',{href:URL.createObjectURL(new Blob([contenido],{type:tipo})),download:nombre});a.click();
