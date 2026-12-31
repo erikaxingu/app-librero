@@ -8,15 +8,15 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="LiterIA · AppIA">
 <meta property="og:description" content="Tu próximo clásico está a un toque. Descubre, guarda y lee a tu ritmo.">
-<meta property="og:image" content="og-librero.jpg?v=4">
+<meta property="og:image" content="og-librero.jpg?v=5">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="og-librero.jpg?v=4">
+<meta name="twitter:image" content="og-librero.jpg?v=5">
 <meta name="theme-color" content="#6f5b8f">
-<link rel="icon" type="image/png" href="icono-64.png">
-<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" href="icono-64.png?v=17">
+<link rel="apple-touch-icon" href="icono-180.png?v=17">
 <link rel="manifest" href="manifest.json">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>try{var t=localStorage.getItem('librero_tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
@@ -286,7 +286,7 @@ html[data-tema="noche"] .inicio-meta-falta{color:#f2a7c3}
 </head>
 <body>
 <header><div class="hbar">
-<div class="logo"><img src="logo.png" alt="">LiterIA</div>
+<div class="logo"><img src="logo.png?v=17" alt="">LiterIA</div>
 <button class="pill" id="temaBtn" type="button">Tema</button>
 <button class="pill" id="diaNocheBtn" type="button">🌙 Noche</button>
 <button class="pill" id="salirBtn" type="button" hidden>Cerrar sesión</button>
@@ -680,7 +680,7 @@ function landing(){
   const m=$('#m');
   m.replaceChildren(
     el('section',{className:'card hero'},
-      el('img',{className:'hero-logo',src:'logo.png',alt:'LiterIA'}),
+      el('img',{className:'hero-logo',src:'logo.png?v=17',alt:'LiterIA'}),
       el('p',{className:'eyebrow',textContent:'Hecha para lectoras'}),
       el('h1',{textContent:'Tu próximo clásico está a un toque.'}),
       el('p',{textContent:'LiterIA te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}),
