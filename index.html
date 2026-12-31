@@ -105,6 +105,8 @@ summary{font-weight:700;cursor:pointer}
 .pdf-visor{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - 330px);min-height:420px;border:1px solid var(--borde);border-radius:18px;background:#fff;padding:8px;text-align:center}
 .pdf-visor canvas{display:block;margin:auto;max-width:none;background:#fff}
 .volver-inicio{min-height:48px;padding:12px 18px;font-size:16px;white-space:nowrap}
+.lector-librero{min-height:48px;white-space:nowrap}
+.lector-librero[disabled]{opacity:.85;cursor:default}
 .lector-frame{width:100%;height:calc(100dvh - 250px);min-height:520px;border:1px solid var(--borde);border-radius:18px;background:#fff}
 .lector-texto{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.85;max-width:720px;margin:auto;padding:8px 4px 30px;overflow-wrap:anywhere}
 .lector-texto p{margin:0 0 1.1em;text-align:justify}
@@ -760,16 +762,29 @@ function botonVolverInicio(){
   return b;
 }
 function botonGuardarLibrero(){
-  return btn('+ Guardar en mi librero',()=>{
+  if(db.libros.find(x=>x.url===lector.url)){
+    const b=btn('✓ En mi librero',()=>{},'pill lector-librero');
+    b.disabled=true;
+    b.setAttribute('aria-label','Este libro ya está en tu librero');
+    return b;
+  }
+  return btn('+ Añadir a mi librero',()=>{
     if(db.libros.find(x=>x.url===lector.url))return;
     const nuevo={...lector,status:'Leyendo',pct:0,note:''};
-    db.libros.push(nuevo);lector=nuevo;save();render();
-  },'primario');
+    db.libros.push(nuevo);lector=nuevo;save();
+    /* Sin render(): no se recarga el lector ni se pierde la página donde va */
+    document.querySelectorAll('.lector-librero').forEach(x=>{
+      x.textContent='✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
+      x.setAttribute('aria-label','Este libro ya está en tu librero');
+    });
+    const card=document.querySelector('.guardar-librero-card');
+    if(card)card.replaceWith(controlesLector());
+  },'primario lector-librero');
 }
 function controlesLector(){
   const mine=db.libros.find(x=>x.url===lector.url);
   if(!mine){
-    return el('section',{className:'card'},
+    return el('section',{className:'card guardar-librero-card'},
       el('h3',{textContent:'Guárdalo para llevar tu avance'}),
       el('p',{textContent:'Al guardarlo podrás marcar tu avance y escribir tus notas sin salir del lector.'}),
       botonGuardarLibrero());
@@ -1019,7 +1034,7 @@ async function cargarLector(contenedor){
         :'La fuente no respondió. Inténtalo otra vez en un momento; seguirás dentro de LiterIA.'}),
       el('div',{className:'acts'},
         btn('Reintentar',()=>cargarLector(contenedor),'primario'),
-        ...(db.libros.find(x=>x.url===b.url)?[]:[botonGuardarLibrero()]),
+        botonGuardarLibrero(),
         botonVolverInicio())));
   }
 }
@@ -1031,6 +1046,7 @@ function vistaLector(){
       botonVolverInicio(),
       el('div',{className:'lector-titulo'},el('h2',{textContent:b.title}),
         el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
+      botonGuardarLibrero(),
       btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill'),
       btn('A+',()=>{lectorFuente=Math.min(24,lectorFuente+1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill')),
     contadorLector(),
