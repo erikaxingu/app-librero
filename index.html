@@ -40,6 +40,9 @@ button,.btn{cursor:pointer;display:inline-block;text-align:center}
 .on,.primario{background:var(--boton);color:var(--boton-tinta);border-color:var(--boton);font-weight:700}
 .pill{border-radius:999px;padding:8px 14px;font-size:15px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.buscar-fila{display:flex;gap:8px;align-items:stretch;margin:10px 0}
+.buscar-fila input{flex:1;min-width:0}
+.buscar-fila button{flex:none;min-height:48px;padding:10px 20px;white-space:nowrap}
 label{display:block;margin:10px 0;font-weight:600}
 label input,label select,label textarea{margin-top:5px;font-weight:400}
 .card{background:var(--superficie);border:1px solid var(--borde);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 6px 22px rgba(60,45,20,.07)}
@@ -933,9 +936,10 @@ function vistaInicio(){
 }
 
 function vistaExplorar(){
-  const i=el('input',{type:'search',value:q,placeholder:'Título, autor o tema'});
+  const i=el('input',{type:'search',value:q,placeholder:'Título, autor o tema','aria-label':'Título, autor o tema',enterkeyhint:'search'});
+  const buscarBtn=el('button',{type:'submit',textContent:'🔎 Buscar',className:'primario','aria-label':'Buscar libros'});
   return [el('h2',{textContent:'Explorar'}),
-    el('form',{onsubmit:e=>{e.preventDefault();q=i.value.trim();if(q!==categoria)categoria='';search()}},i),
+    el('form',{className:'buscar-fila',onsubmit:e=>{e.preventDefault();q=i.value.trim();if(q!==categoria)categoria='';search()}},i,buscarBtn),
     el('div',{className:'acts'},...Object.keys(SRC).map(s=>{const b=btn(s,()=>{source=s;search()},s===source?'on pill':'pill');b.setAttribute('aria-pressed',s===source?'true':'false');return b})),
     el('div',{className:'acts'},...['Poesía','Novela','Cuento','Historia','Filosofía','Teatro'].map(c=>{const b=btn(c,()=>{categoria=c;q=c;search()},c===categoria?'on pill':'pill');b.setAttribute('aria-pressed',c===categoria?'true':'false');return b})),
     el('p',{textContent:msg}),
