@@ -1269,6 +1269,11 @@ async function pintarPdfLector(contenedor,blob,b,token){
        resaltador sí funciona. El PDF original se conserva con un toque. */
     let vista='texto';
     try{if(localStorage.getItem('literiaPdfVista')==='original')vista='original'}catch(e){}
+    /* Portada/página sin texto extraíble: se muestra el PDF original solo en
+       esa página, sin cambiar la preferencia; al llegar a una página con
+       texto vuelve sola la vista Texto. */
+    let vistaAutoOriginal=false;
+    const vistaEfectiva=()=>vistaAutoOriginal?'original':vista;
     const cacheParrafos=new Map();
     const visor=el('div',{className:'pdf-visor',role:'document','aria-label':'Páginas de '+b.title});
     const lienzo=el('canvas',{});
@@ -1290,8 +1295,8 @@ async function pintarPdfLector(contenedor,blob,b,token){
     }
     const info=el('b',{textContent:''});
     function cambiarVista(v){
-      if(vista===v)return;
-      vista=v;
+      if(vistaEfectiva()===v&&!vistaAutoOriginal)return;
+      vista=v;vistaAutoOriginal=false;
       try{localStorage.setItem('literiaPdfVista',v)}catch(e){}
       seleccionResalto=null;ocultarBarraResalto();limpiarSeleccionResalto();
       pintar();
@@ -1302,21 +1307,22 @@ async function pintarPdfLector(contenedor,blob,b,token){
     btnVistaOriginal.setAttribute('aria-label','Ver la página original del PDF');
     const filaVista=el('div',{className:'pdf-vista',role:'group','aria-label':'Vista del PDF'},btnVistaTexto,btnVistaOriginal);
     function sincronizarVista(){
-      btnVistaTexto.className=vista==='texto'?'on':'';
-      btnVistaOriginal.className=vista==='original'?'on':'';
-      btnVistaTexto.setAttribute('aria-pressed',vista==='texto'?'true':'false');
-      btnVistaOriginal.setAttribute('aria-pressed',vista==='original'?'true':'false');
+      const v=vistaEfectiva();
+      btnVistaTexto.className=v==='texto'?'on':'';
+      btnVistaOriginal.className=v==='original'?'on':'';
+      btnVistaTexto.setAttribute('aria-pressed',v==='texto'?'true':'false');
+      btnVistaOriginal.setAttribute('aria-pressed',v==='original'?'true':'false');
     }
     const controles=()=>el('div',{className:'pdf-controles'},
       btn('← Anterior',()=>ir(pagina-1)),
       el('span',{},'Página ',el('input',{className:'pdf-pagina',type:'number',min:1,max:pdf.numPages,inputmode:'numeric','aria-label':'Ir a la página'}),' de '+pdf.numPages),
       btn('Siguiente →',()=>ir(pagina+1),'primario'),
-      btn('−',()=>{if(vista==='texto'){lectorFuente=Math.max(16,lectorFuente-1);const t=zona.querySelector('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'}else{zoom=Math.max(.7,zoom-.15);pintar()}},'pill'),
-      btn('+',()=>{if(vista==='texto'){lectorFuente=Math.min(24,lectorFuente+1);const t=zona.querySelector('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'}else{zoom=Math.min(2.5,zoom+.15);pintar()}},'pill'));
+      btn('−',()=>{if(vistaEfectiva()==='texto'){lectorFuente=Math.max(16,lectorFuente-1);const t=zona.querySelector('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'}else{zoom=Math.max(.7,zoom-.15);pintar()}},'pill'),
+      btn('+',()=>{if(vistaEfectiva()==='texto'){lectorFuente=Math.min(24,lectorFuente+1);const t=zona.querySelector('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'}else{zoom=Math.min(2.5,zoom+.15);pintar()}},'pill'));
     const arriba=controles(),abajo=controles();
     // Los dos controles comparten página: se sincronizan en pintar().
     contenedor.replaceChildren(
-      el('p',{style:'color:var(--suave)',textContent:'Tu PDF, aquí dentro de LiterIA. En vista Texto lees párrafos seleccionables: con el botón 🖍️ Resaltar eliges tu frase y un color pastel. En PDF original ves la página tal cual.'}),
+      el('p',{style:'color:var(--suave)',textContent:'Tu PDF, aquí dentro de LiterIA. En vista Texto lees párrafos seleccionables: con el botón 🖍️ Resaltar eliges tu frase y un color pastel. En PDF original ves la página tal cual. La portada y las páginas sin texto se muestran en PDF original automáticamente, y la vista Texto vuelve sola al llegar a una página con texto.'}),
       filaVista,arriba,zona,info,abajo);
     function sincronizar(){
       document.querySelectorAll('.pdf-pagina').forEach(x=>x.value=pagina);
@@ -1328,12 +1334,15 @@ async function pintarPdfLector(contenedor,blob,b,token){
         const av=$('#avanceLector'),avt=$('#avanceLectorTxt');
         if(av)av.value=mine.pct;if(avt)avt.textContent=mine.pct+'%';save()}
     }
-    async function pintarTexto(page){
+    async function obtenerParrafos(page){
       let pars=cacheParrafos.get(pagina);
       if(!pars){
         try{pars=parrafosDePdf(await page.getTextContent())}catch(e){pars=[]}
         cacheParrafos.set(pagina,pars);
       }
+      return pars;
+    }
+    async function pintarTexto(page,pars){
       if(token!==lectorToken||lector!==b)return;
       pdfTextoActual=null;
       dibujarResaltosPdfActual=null;
@@ -1395,7 +1404,15 @@ async function pintarPdfLector(contenedor,blob,b,token){
       lectorContextoActual='pdf:'+b.url+':'+pagina;
       const page=await pdf.getPage(pagina);
       if(token!==lectorToken||lector!==b)return;
-      if(vista==='texto')await pintarTexto(page);else await pintarOriginal(page);
+      if(vista==='texto'){
+        const pars=await obtenerParrafos(page);
+        if(token!==lectorToken||lector!==b)return;
+        /* Sin texto (portada/escaneada): original automático en esta página;
+           con texto: vista Texto, también automática al avanzar. */
+        vistaAutoOriginal=!pars.length;
+        sincronizarVista();
+        if(pars.length)await pintarTexto(page,pars);else await pintarOriginal(page);
+      }else{vistaAutoOriginal=false;sincronizarVista();await pintarOriginal(page)}
       if(token!==lectorToken||lector!==b)return;
       sincronizar();
     }
