@@ -95,17 +95,25 @@ dialog::backdrop{background:rgba(20,32,28,.55)}
 .muestra{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid var(--borde)}
 details{margin:10px 0;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}
 summary{font-weight:700;cursor:pointer}
-.lector-bar{position:sticky;top:calc(var(--alto-encabezado,76px) + 8px);z-index:15;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--superficie);border:1px solid var(--borde);border-radius:16px;padding:10px;margin:12px 0;box-shadow:0 8px 24px rgba(60,45,20,.12)}
-.lector-bar h2{margin:0;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
-.lector-titulo{flex:1 1 220px;min-width:0}
+.lector-bar{position:sticky;top:calc(var(--alto-encabezado,76px) + 6px);z-index:15;display:flex;gap:6px;align-items:center;flex-wrap:nowrap;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:6px 8px;margin:8px 0;box-shadow:0 6px 18px rgba(60,45,20,.12)}
+.lector-bar h2{margin:0;font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lector-bar button{flex:none;min-height:40px;padding:7px 10px;font-size:14px}
+.lector-bar .lector-fuente{padding:7px 9px}
+.lector-bar .lector-toggle{min-width:40px;padding:7px 8px;font-size:18px;line-height:1}
+.lector-bar.contraida{width:max-content;margin-left:auto;padding:4px}
+.lector-bar.contraida .volver-inicio,.lector-bar.contraida .lector-titulo,.lector-bar.contraida .lector-librero,.lector-bar.contraida .lector-fuente{display:none}
+.lector-bar.contraida .lector-toggle{min-height:36px}
+.lector-titulo{flex:1 1 auto;min-width:0}
+.lector-titulo small{display:block;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lectorContenido{position:relative;z-index:0}
 .pdf-controles{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .pdf-controles button{min-height:48px}
 .pdf-pagina{width:76px!important;text-align:center}
-.pdf-visor{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - 330px);min-height:420px;border:1px solid var(--borde);border-radius:18px;background:#fff;padding:8px;text-align:center}
+.pdf-visor{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - 250px);min-height:420px;border:1px solid var(--borde);border-radius:18px;background:#fff;padding:8px;text-align:center}
 .pdf-visor canvas{display:block;margin:auto;max-width:none;background:#fff}
 .volver-inicio{min-height:48px;padding:12px 18px;font-size:16px;white-space:nowrap}
 .lector-librero{min-height:48px;white-space:nowrap}
+.lector-bar .volver-inicio,.lector-bar .lector-librero{min-height:40px}
 .lector-librero[disabled]{opacity:.85;cursor:default}
 .lector-frame{width:100%;height:calc(100dvh - 250px);min-height:520px;border:1px solid var(--borde);border-radius:18px;background:#fff}
 .lector-texto{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.85;max-width:720px;margin:auto;padding:8px 4px 30px;overflow-wrap:anywhere}
@@ -776,30 +784,34 @@ function volverInicio(){
   lectorToken++;lector=null;view='inicio';render();
   requestAnimationFrame(()=>window.scrollTo(0,0));
 }
-function botonVolverInicio(){
-  const b=btn('← Volver / Inicio',volverInicio,'primario volver-inicio');
+function botonVolverInicio(compacto=false){
+  const b=btn(compacto?'← Inicio':'← Volver / Inicio',volverInicio,'primario volver-inicio');
   b.setAttribute('aria-label','Volver al inicio');
   return b;
 }
-function botonGuardarLibrero(){
+function botonGuardarLibrero(compacto=false){
   if(db.libros.find(x=>x.url===lector.url)){
-    const b=btn('✓ En mi librero',()=>{},'pill lector-librero');
+    const b=btn(compacto?'✓ Librero':'✓ En mi librero',()=>{},'pill lector-librero');
+    if(compacto)b.dataset.compacto='1';
     b.disabled=true;
     b.setAttribute('aria-label','Este libro ya está en tu librero');
     return b;
   }
-  return btn('+ Añadir a mi librero',()=>{
+  const b=btn(compacto?'+ Librero':'+ Añadir a mi librero',()=>{
     if(db.libros.find(x=>x.url===lector.url))return;
     const nuevo={...lector,status:'Leyendo',pct:0,note:''};
     db.libros.push(nuevo);lector=nuevo;save();
     /* Sin render(): no se recarga el lector ni se pierde la página donde va */
     document.querySelectorAll('.lector-librero').forEach(x=>{
-      x.textContent='✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
+      x.textContent=x.dataset.compacto?'✓ Librero':'✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
       x.setAttribute('aria-label','Este libro ya está en tu librero');
     });
     const card=document.querySelector('.guardar-librero-card');
     if(card)card.replaceWith(controlesLector());
   },'primario lector-librero');
+  if(compacto)b.dataset.compacto='1';
+  b.setAttribute('aria-label','Añadir a mi librero');
+  return b;
 }
 
 /* Resaltador de frases: colores pastel, guardado en la cuenta (db -> nube) */
@@ -811,7 +823,7 @@ function asegurarEnLibrero(){
     mine={...lector,status:'Leyendo',pct:0,note:'',resaltados:[]};
     db.libros.push(mine);lector=mine;
     document.querySelectorAll('.lector-librero').forEach(x=>{
-      x.textContent='✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
+      x.textContent=x.dataset.compacto?'✓ Librero':'✓ En mi librero';x.disabled=true;x.className='pill lector-librero';
       x.setAttribute('aria-label','Este libro ya está en tu librero');
     });
     const card=document.querySelector('.guardar-librero-card');
@@ -1227,17 +1239,32 @@ async function cargarLector(contenedor){
 function vistaLector(){
   const b=lector,info=datosFuente(b);
   const contenedor=el('div',{id:'lectorContenido'});
-  const nodos=[
-    el('div',{className:'lector-bar'},
-      botonVolverInicio(),
-      el('div',{className:'lector-titulo'},el('h2',{textContent:b.title}),
-        el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
-      botonGuardarLibrero(),
-      btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill'),
-      btn('A+',()=>{lectorFuente=Math.min(24,lectorFuente+1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill')),
-    contadorLector(),
-    contenedor,
-    controlesLector()];
+  const barra=el('div',{className:'lector-bar'});
+  const toggle=btn('',()=>{},'pill lector-toggle');
+  const pintarToggle=()=>{
+    const contraida=barra.classList.contains('contraida');
+    toggle.textContent=contraida?'⌄':'⌃';
+    toggle.setAttribute('aria-expanded',String(!contraida));
+    toggle.setAttribute('aria-label',contraida?'Desplegar la barra del lector':'Contraer la barra del lector');
+    toggle.title=contraida?'Desplegar barra':'Contraer barra';
+  };
+  toggle.onclick=()=>{
+    barra.classList.toggle('contraida');
+    try{localStorage.setItem('literiaBarraContraida',barra.classList.contains('contraida')?'1':'0')}catch(e){}
+    pintarToggle();
+  };
+  try{if(localStorage.getItem('literiaBarraContraida')==='1')barra.classList.add('contraida')}catch(e){}
+  pintarToggle();
+  barra.append(
+    botonVolverInicio(true),
+    el('div',{className:'lector-titulo'},
+      el('h2',{textContent:b.title,title:b.title}),
+      el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
+    botonGuardarLibrero(true),
+    btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill lector-fuente'),
+    btn('A+',()=>{lectorFuente=Math.min(24,lectorFuente+1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill lector-fuente'),
+    toggle);
+  const nodos=[barra,contadorLector(),contenedor,controlesLector()];
   requestAnimationFrame(()=>{pintarContador();cargarLector(contenedor)});
   return nodos;
 }
