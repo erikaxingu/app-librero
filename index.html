@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi Librero · Tu biblioteca de lectura · AppIA</title>
-<meta name="description" content="Mi Librero: descubre libros de acceso abierto, organiza tu biblioteca y cumple tu meta de lectura. Hecha para lectoras.">
+<title>LiterIA · Tu biblioteca de lectura · AppIA</title>
+<meta name="description" content="LiterIA: descubre libros de acceso abierto, organiza tu biblioteca y cumple tu meta de lectura. Hecha para lectoras.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Mi Librero · AppIA">
+<meta property="og:title" content="LiterIA · AppIA">
 <meta property="og:description" content="Tu próximo clásico está a un toque. Descubre, guarda y lee a tu ritmo.">
-<meta property="og:image" content="og-librero.jpg">
+<meta property="og:image" content="og-librero.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="og-librero.jpg">
+<meta name="twitter:image" content="og-librero.jpg?v=3">
 <meta name="theme-color" content="#1f5c4a">
 <link rel="icon" type="image/png" href="icono-64.png">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -30,7 +30,8 @@ h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--verde);line-hei
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fondo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:2px solid var(--dorado);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
 .hbar{max-width:880px;margin:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logo{font:700 26px Georgia,serif;color:var(--verde);margin-right:auto;display:flex;align-items:center;gap:8px}
-.logo svg{width:34px;height:34px}
+.logo img{width:46px;height:46px;object-fit:contain;background:none;border:0;border-radius:0;box-shadow:none}
+.hero-logo{width:min(215px,56vw);height:auto;display:block;margin:0 auto 4px;background:none;border:0;border-radius:0;box-shadow:none}
 main,footer{max-width:880px;margin:auto;padding:14px}
 footer{text-align:center;color:var(--suave);font-size:14px;padding-bottom:110px}
 button,input,select,textarea,.btn{font:inherit;font-size:16px;color:inherit;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:10px 14px;text-decoration:none;max-width:100%;min-width:0}
@@ -86,7 +87,7 @@ summary{font-weight:700;cursor:pointer}
 </head>
 <body>
 <header><div class="hbar">
-<div class="logo"><span id="logoSvg"></span>Mi Librero</div>
+<div class="logo"><img src="logo.png" alt="">LiterIA</div>
 <button class="pill" id="temaBtn" type="button">Tema</button>
 <button class="pill" id="diaNocheBtn" type="button">🌙 Noche</button>
 <button class="pill" id="salirBtn" type="button" hidden>Cerrar sesión</button>
@@ -94,12 +95,12 @@ summary{font-weight:700;cursor:pointer}
 <main id="m"></main>
 <footer id="pie"></footer>
 <dialog id="d"></dialog>
-<button id="asistenteBtn" type="button" aria-label="Abrir asistente de Mi Librero" hidden></button>
+<button id="asistenteBtn" type="button" aria-label="Abrir asistente de LiterIA" hidden></button>
 <script>
 const SUPABASE_URL='https://zyqpdvktmkwxwnrlsdkz.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5cXBkdmt0bWt3eHducmxzZGt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NjA0NjUsImV4cCI6MjExNDEzNjQ2NX0._-sVyBGjlvqU6nRmJ3WfM2HBz_nOYRuxMIZDTVCb2Ss';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const SOPORTE='https://wa.me/529995379406?text='+encodeURIComponent('Hola, necesito soporte con Mi Librero');
+const SOPORTE='https://wa.me/529995379406?text='+encodeURIComponent('Hola, necesito soporte con LiterIA');
 const PAGO_MENSUAL=''; // Enlace Mercado Pago $79 MXN/mes: pendiente de Erika
 const PAGO_ANUAL='';   // Enlace Mercado Pago $699 MXN/año: pendiente de Erika
 const $=s=>document.querySelector(s);
@@ -176,7 +177,6 @@ $('#temaBtn').onclick=()=>{
 };
 $('#diaNocheBtn').onclick=()=>aplicarTema(document.documentElement.dataset.tema==='noche'?'biblioteca':'noche');
 aplicarTema(document.documentElement.dataset.tema||'biblioteca',false);
-$('#logoSvg').innerHTML=svgLibro;
 $('#asistenteBtn').innerHTML=buhita;
 function legal(tipo){
   const c=$('#d');c.className='legal';
@@ -184,26 +184,26 @@ function legal(tipo){
   const cerrar=btn('Cerrar',()=>c.close(),'primario');
   const h=(t)=>el('h3',{textContent:t}),p=(t)=>el('p',{textContent:t});
   if(tipo==='privacidad'){
-    c.replaceChildren(el('h2',{textContent:'Aviso de Privacidad de Mi Librero'}),
+    c.replaceChildren(el('h2',{textContent:'Aviso de Privacidad de LiterIA'}),
     p('Responsable: AppIA.'),
     h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, meta anual, tema y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
-    h('Los libros y las fuentes abiertas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. Al tocar Leer sales de Mi Librero hacia el sitio original de cada fuente, que puede tratar tus datos conforme a su propio aviso. La disponibilidad y los derechos de cada libro dependen de cada fuente y de tu país.'),
+    h('Los libros y las fuentes abiertas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. Al tocar Leer sales de LiterIA hacia el sitio original de cada fuente, que puede tratar tus datos conforme a su propio aviso. La disponibilidad y los derechos de cada libro dependen de cada fuente y de tu país.'),
     h('Para qué usamos tus datos'),p('Para darte acceso, activar tu suscripción, respaldar tu biblioteca en la nube y sincronizarla entre tus dispositivos, mostrar tu reseña solo si autorizas publicarla y atender soporte.'),
-    h('No vendemos tus datos'),p('No vendemos tu información. Usamos solo los proveedores necesarios para operar Mi Librero: alojamiento, autenticación y respaldo en la nube, y Mercado Pago para los pagos.'),
+    h('No vendemos tus datos'),p('No vendemos tu información. Usamos solo los proveedores necesarios para operar LiterIA: alojamiento, autenticación y respaldo en la nube, y Mercado Pago para los pagos.'),
     h('Tu información es tuya'),p('Puedes descargar tu biblioteca y tus datos en JSON cuando quieras desde tu Perfil. No nos quedamos con tu información.'),
     h('Tus derechos'),p('Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición, revocar tu consentimiento y pedir la eliminación de tu cuenta y tus datos desde el botón Soporte. Te recomendamos descargar tu información antes de pedir la eliminación.'),
-    h('Cambios'),p('Si este aviso cambia, lo publicaremos dentro de Mi Librero.'),
+    h('Cambios'),p('Si este aviso cambia, lo publicaremos dentro de LiterIA.'),
     el('div',{className:'acts'},soporte,cerrar));
   }else{
-    c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de Mi Librero'}),
+    c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de LiterIA'}),
     p('Responsable: AppIA. Al crear tu cuenta aceptas estos Términos y el Aviso de Privacidad.'),
-    h('Qué es Mi Librero'),p('Mi Librero es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
+    h('Qué es LiterIA'),p('LiterIA es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
     h('Precio y suscripción'),p('La suscripción cuesta $79 MXN al mes o $699 MXN al año. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
     h('Los libros son de fuentes externas gratuitas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. El precio es por la app, no por los libros. La disponibilidad y los derechos de cada obra dependen de cada fuente y de tu país; AppIA no garantiza que un libro siga disponible ni que sea de dominio público en tu país.'),
     h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar tu información desde tu Perfil.'),
-    h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses Mi Librero para spam ni para actividades ilícitas.'),
-    h('Tu contenido y propiedad intelectual'),p('Tu biblioteca, tus notas y tu reseña son tuyos. El nombre Mi Librero, su diseño y sus textos pertenecen a AppIA; puedes usarlos mientras tu suscripción esté vigente.'),
-    h('Responsabilidades'),p('Mi Librero organiza tu lectura; no es una librería ni vende libros. AppIA no es parte de tu relación con las fuentes externas.'),
+    h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses LiterIA para spam ni para actividades ilícitas.'),
+    h('Tu contenido y propiedad intelectual'),p('Tu biblioteca, tus notas y tu reseña son tuyos. El nombre LiterIA, su diseño y sus textos pertenecen a AppIA; puedes usarlos mientras tu suscripción esté vigente.'),
+    h('Responsabilidades'),p('LiterIA organiza tu lectura; no es una librería ni vende libros. AppIA no es parte de tu relación con las fuentes externas.'),
     h('Cambios y ley aplicable'),p('Podemos actualizar estos términos y lo avisaremos dentro de la app. Se rigen por las leyes de México. Para cualquier duda, escríbenos desde el botón Soporte.'),
     el('div',{className:'acts'},soporte,cerrar));
   }
@@ -240,7 +240,7 @@ function instalar(){
   if(deferredInstall){deferredInstall.prompt();return}
   const ios=/iphone|ipad/i.test(navigator.userAgent);
   $('#d').className='';
-  $('#d').replaceChildren(el('h2',{textContent:'Lleva Mi Librero contigo'}),
+  $('#d').replaceChildren(el('h2',{textContent:'Lleva LiterIA contigo'}),
     el('p',{textContent:ios?'En Safari toca Compartir y luego “Agregar a pantalla de inicio”.':'En el menú de tu navegador toca “Agregar a pantalla principal” o “Instalar app”.'}),
     btn('Cerrar',()=>$('#d').close(),'primario'));
   $('#d').showModal();
@@ -250,9 +250,10 @@ function landing(){
   const m=$('#m');
   m.replaceChildren(
     el('section',{className:'card hero'},
+      el('img',{className:'hero-logo',src:'logo.png',alt:'LiterIA'}),
       el('p',{className:'eyebrow',textContent:'Hecha para lectoras'}),
       el('h1',{textContent:'Tu próximo clásico está a un toque.'}),
-      el('p',{textContent:'Mi Librero te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}),
+      el('p',{textContent:'LiterIA te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}),
       el('div',{className:'acts',style:'justify-content:center'},
         btn('Crear mi cuenta',()=>authForm('signup'),'primario'),
         btn('Ya tengo cuenta',()=>authForm('login')),
@@ -280,7 +281,7 @@ function landing(){
     seccionResenas(),
     el('section',{className:'card'},
       el('p',{className:'eyebrow',textContent:'Preguntas frecuentes'}),
-      el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de Mi Librero es por la app que los descubre y organiza tu biblioteca.'})),
+      el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de LiterIA es por la app que los descubre y organiza tu biblioteca.'})),
       el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
       el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde tu Perfil, en JSON.'})),
       el('details',{},el('summary',{textContent:'¿Necesito internet para leer?'}),el('p',{textContent:'Para explorar y leer sí: cada libro se abre en su sitio original.'}))),
@@ -350,8 +351,8 @@ async function verificarAcceso(){
 function pantallaPago(){
   $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=true;
   $('#m').replaceChildren(el('section',{className:'card',style:'text-align:center'},
-    el('p',{className:'eyebrow',textContent:'Mi Librero'}),
-    el('h2',{textContent:acceso?'Tu suscripción venció':'Activa tu Mi Librero'}),
+    el('p',{className:'eyebrow',textContent:'LiterIA'}),
+    el('h2',{textContent:acceso?'Tu suscripción venció':'Activa LiterIA'}),
     el('p',{textContent:'Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'}),
     el('div',{className:'grid'},
       el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$79'}),el('p',{textContent:'MXN al mes'}),
@@ -422,7 +423,7 @@ function vistaBiblioteca(){
       el('progress',{max:db.meta||12,value:read}),'Mi meta del año',meta)),
     el('label',{},'Filtrar por estado',filtro),
     ...(lista.length?lista.map(bookCard):[el('p',{textContent:db.libros.length?'Ningún libro en ese estado.':'Guarda libros desde Explorar y aparecerán aquí.'})]),
-    el('div',{className:'acts'},btn('Descargar respaldo',()=>descargar('mi-librero.json',JSON.stringify(db,null,2)))),
+    el('div',{className:'acts'},btn('Descargar respaldo',()=>descargar('literia.json',JSON.stringify(db,null,2)))),
     el('label',{},'Restaurar respaldo',file)];
 }
 async function vistaPerfil(){
@@ -461,8 +462,8 @@ async function vistaPerfil(){
         el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))),
     el('section',{className:'card'},el('h3',{textContent:'🔓 Tu información es tuya'}),
       el('p',{textContent:'No nos quedamos con tu información. Descárgala cuando quieras.'}),
-      el('div',{className:'acts'},btn('Descargar mi información (JSON)',()=>descargar('mi-librero-datos.json',JSON.stringify({cuenta:user.email,fecha:new Date().toISOString(),...db},null,2))))),
-    el('section',{className:'card'},el('h3',{textContent:'📱 Mi Librero en tu pantalla de inicio'}),
+      el('div',{className:'acts'},btn('Descargar mi información (JSON)',()=>descargar('literia-datos.json',JSON.stringify({cuenta:user.email,fecha:new Date().toISOString(),...db},null,2))))),
+    el('section',{className:'card'},el('h3',{textContent:'📱 LiterIA en tu pantalla de inicio'}),
       btn('Agregar a mi inicio',instalar)),
     el('section',{className:'card',id:'resenaCard'},el('h3',{textContent:'Califica esta app'}),el('p',{textContent:'Cargando…'}))];
   $('#m').replaceChildren(...nodos);pie();
