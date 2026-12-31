@@ -126,7 +126,8 @@ summary{font-weight:700;cursor:pointer}
 .pdf-texto .endOfContent{pointer-events:none;-webkit-user-select:none;user-select:none}
 .lector-texto ::selection,.pdf-texto ::selection{background:rgba(247,200,216,.75)}
 body.resalto-tocar .lector-texto p{outline:1px dashed var(--dorado);outline-offset:3px;border-radius:6px;cursor:pointer}
-body.resalto-tocar .pdf-pagina-wrap{outline:3px solid var(--dorado);outline-offset:2px;cursor:pointer;touch-action:manipulation}
+body.resalto-tocar .pdf-pagina-wrap{outline:3px solid var(--dorado);outline-offset:2px;cursor:pointer;touch-action:none}
+body.resalto-tocar .pdf-visor{touch-action:none;overscroll-behavior:none}
 .resaltador-fijo .resaltar-btn.activo{background:var(--dorado);color:#3a2f2a;transform:scale(1.04)}
 .pdf-resalto-previa{position:absolute;z-index:4;border:2px solid var(--dorado);background:rgba(243,226,167,.68);border-radius:4px;pointer-events:none;box-sizing:border-box}
 .resaltador-fijo{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(94vw,440px)}
@@ -205,7 +206,7 @@ const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,classNa
 const esc=s=>String(s??'');
 let user=null,acceso=null,view='inicio',source='Open Library',q='',categoria='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
-let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoActual=null,dibujarResaltosPdfActual=null,seleccionResalto=null,modoTocarResalto=false,inicioToqueResalto=null,ultimoToqueResalto=0;
+let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoActual=null,dibujarResaltosPdfActual=null,seleccionResalto=null,modoTocarResalto=false,inicioToqueResalto=null,ultimoToqueResalto=0,pdfTextoActual=null;
 let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url)||b.fuente==='Mi PDF');
@@ -1014,32 +1015,42 @@ function elegirRenglonPdfEnPunto(clientX,clientY){
     if(clientX>=r.left-28&&clientX<=r.right+28&&clientY>=r.top-28&&clientY<=r.bottom+28){wrap=w;wr=r;break}
   }
   if(!wrap)return false;
-  const capa=wrap.querySelector('.pdf-texto');
-  const spans=capa?[...capa.querySelectorAll('span')]
-    .map(x=>({x,r:x.getBoundingClientRect(),t:(x.textContent||'').trim()}))
-    .filter(s=>s.t&&s.r.width>0&&s.r.height>0):[];
-  if(!spans.length){
+  /* Coordenadas directas de getTextContent (guardadas al pintar la página):
+     no dependemos de los spans de la capa de texto, que en iPhone pueden
+     quedar con tamaño 0 y hacían creer que el PDF no trae texto. */
+  let items=[];
+  if(pdfTextoActual&&pdfTextoActual.pagina===lectorPaginaPdf&&pdfTextoActual.items.length){
+    items=pdfTextoActual.items.map(it=>({t:it.t,rc:it.rc,
+      r:{left:wr.left+it.rc.x*wr.width,right:wr.left+(it.rc.x+it.rc.w)*wr.width,
+         top:wr.top+it.rc.y*wr.height,bottom:wr.top+(it.rc.y+it.rc.h)*wr.height,
+         width:it.rc.w*wr.width,height:it.rc.h*wr.height}}));
+  }else{
+    const capa=wrap.querySelector('.pdf-texto');
+    items=capa?[...capa.querySelectorAll('span')]
+      .map(x=>({r:x.getBoundingClientRect(),t:(x.textContent||'').trim()}))
+      .filter(s2=>s2.t&&s2.r.width>0&&s2.r.height>0)
+      .map(s2=>({...s2,rc:{x:Math.max(0,(s2.r.left-wr.left)/wr.width),y:Math.max(0,(s2.r.top-wr.top)/wr.height),
+        w:s2.r.width/wr.width,h:s2.r.height/wr.height}})):[];
+  }
+  if(!items.length){
     seleccionResalto=null;limpiarPreviaResalto();
     mostrarBarraResalto('Este PDF no trae texto para resaltar en esta página.');
     return true;
   }
-  /* Renglón más cercano al toque, aunque el dedo caiga entre renglones. */
-  const distY=s=>clientY<s.r.top?s.r.top-clientY:(clientY>s.r.bottom?clientY-s.r.bottom:0);
-  const ref=spans.reduce((a,s)=>distY(s)<distY(a)?s:a,spans[0]);
+  const distY=s2=>clientY<s2.r.top?s2.r.top-clientY:(clientY>s2.r.bottom?clientY-s2.r.bottom:0);
+  const ref=items.reduce((a,s2)=>distY(s2)<distY(a)?s2:a,items[0]);
   const centroRef=(ref.r.top+ref.r.bottom)/2;
   const tol=Math.max(7,ref.r.height*.75);
-  const linea=spans.filter(s=>Math.abs((s.r.top+s.r.bottom)/2-centroRef)<=tol)
+  const linea=items.filter(s2=>Math.abs((s2.r.top+s2.r.bottom)/2-centroRef)<=tol)
     .sort((a,b)=>a.r.left-b.r.left);
-  const texto=linea.map(s=>s.t).join(' ').replace(/\s+/g,' ')
+  const texto=linea.map(s2=>s2.t).join(' ').replace(/\s+/g,' ')
     .replace(/\s+([,.;:!?%»”])/g,'$1').replace(/([«“(])\s+/g,'$1').trim();
   if(texto.length<2)return false;
-  const rects=linea.map(s=>{
-    const x=Math.max(0,(s.r.left-wr.left)/wr.width),y=Math.max(0,(s.r.top-wr.top)/wr.height);
-    return{x,y,w:Math.min(1-x,s.r.width/wr.width),h:Math.min(1-y,s.r.height/wr.height)};
-  }).filter(r=>r.w>0&&r.h>0);
+  const rects=linea.map(s2=>({x:Math.max(0,Math.min(1,s2.rc.x)),y:Math.max(0,Math.min(1,s2.rc.y)),
+    w:Math.max(0,Math.min(1-Math.max(0,s2.rc.x),s2.rc.w)),h:Math.max(0,Math.min(1-Math.max(0,s2.rc.y),s2.rc.h))}))
+    .filter(r=>r.w>0&&r.h>0);
   seleccionResalto={texto,tipo:'pdf',parte:lectorParteActual,contexto:lectorContextoActual,pagina:lectorPaginaPdf,rects};
   limpiarSeleccionResalto();
-  /* Feedback inmediato: el renglón se pinta en la página antes de elegir color. */
   limpiarPreviaResalto();
   for(const rc of rects){
     wrap.append(el('div',{className:'pdf-resalto-previa',
@@ -1111,11 +1122,18 @@ document.addEventListener('touchend',e=>{
   if(!modoTocarResalto||view!=='lector'||!lector)return;
   if(e.target?.closest?.('#resaltadorFijo'))return;
   const t=e.changedTouches[0];if(!t)return;
-  if(inicioToqueResalto&&Math.hypot(t.clientX-inicioToqueResalto.x,t.clientY-inicioToqueResalto.y)>16)return;
-  if(elegirRenglonPdfEnPunto(t.clientX,t.clientY)){
+  /* En modo resaltar el swipe está desactivado: se elige el renglón donde
+     empezó el toque, aunque el dedo se haya movido. */
+  const px=inicioToqueResalto?inicioToqueResalto.x:t.clientX;
+  const py=inicioToqueResalto?inicioToqueResalto.y:t.clientY;
+  if(elegirRenglonPdfEnPunto(px,py)){
     ultimoToqueResalto=Date.now();
     e.preventDefault();e.stopPropagation();
   }
+},{capture:true,passive:false});
+document.addEventListener('touchmove',e=>{
+  if(!modoTocarResalto)return;
+  if(e.target?.closest?.('.pdf-visor'))e.preventDefault();
 },{capture:true,passive:false});
 document.addEventListener('click',e=>{
   if(!modoTocarResalto||view!=='lector'||!lector)return;
@@ -1183,6 +1201,7 @@ function pintarTextoLector(contenedor,texto,nota){
 }
 
 async function pintarPdfLector(contenedor,blob,b,token){
+  pdfTextoActual=null;
   contenedor.replaceChildren(el('p',{textContent:'Abriendo tu PDF página por página…'}));
   try{
     const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
@@ -1237,11 +1256,22 @@ async function pintarPdfLector(contenedor,blob,b,token){
       if(tarea){try{tarea.cancel()}catch(e){}}
       tarea=page.render({canvasContext:ctx,viewport:vp});
       try{await tarea.promise}catch(e){if(e?.name!=='RenderingCancelledException')throw e;return}
-      /* Capa de texto seleccionable sobre la página: permite resaltar frases del PDF */
+      /* Texto directo con coordenadas para el resaltador (independiente de
+         los spans) + capa de texto seleccionable sobre la página. */
+      pdfTextoActual={pagina,items:[]};
       try{
+        const tc=await page.getTextContent();
+        pdfTextoActual.items=(tc.items||[]).filter(it=>it&&typeof it.str==='string'&&it.str.trim()&&Array.isArray(it.transform))
+          .map(it=>{
+            const alto=it.height||Math.hypot(it.transform[2],it.transform[3])||10;
+            const rect=vp.convertToViewportRectangle([it.transform[4],it.transform[5],it.transform[4]+(it.width||0),it.transform[5]+alto]);
+            const x1=Math.min(rect[0],rect[2]),x2=Math.max(rect[0],rect[2]);
+            const y1=Math.min(rect[1],rect[3]),y2=Math.max(rect[1],rect[3]);
+            return{t:it.str.trim(),rc:{x:x1/vp.width,y:y1/vp.height,w:Math.max(x2-x1,2)/vp.width,h:Math.max(y2-y1,2)/vp.height}};
+          }).filter(it=>it.rc.w>0&&it.rc.h>0&&it.rc.x<1&&it.rc.y<1);
         capaTexto.replaceChildren();
         capaTexto.style.setProperty('--scale-factor',escala);
-        const capa=new pdfjs.TextLayer({textContentSource:await page.getTextContent(),container:capaTexto,viewport:vp});
+        const capa=new pdfjs.TextLayer({textContentSource:tc,container:capaTexto,viewport:vp});
         await capa.render();
       }catch(e){/* PDF sin texto (escaneado): se lee igual, sin resaltador */}
       dibujarResaltos();
@@ -1260,7 +1290,8 @@ async function pintarPdfLector(contenedor,blob,b,token){
     document.querySelectorAll('.pdf-pagina').forEach(x=>x.onchange=()=>ir(x.value));
     let tx=0,ty=0;
     visor.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
-    visor.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+    visor.addEventListener('touchend',e=>{if(modoTocarResalto)return; /* resaltar: sin swipe, no cambia de página */
+      const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
       if(Math.abs(dx)>60&&Math.abs(dy)<60)ir(pagina+(dx<0?1:-1))},{passive:true});
     await pintar();
   }catch(e){
