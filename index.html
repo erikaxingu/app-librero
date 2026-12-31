@@ -140,6 +140,18 @@ body.resalto-tocar .pdf-visor{touch-action:none;overscroll-behavior:none}
 .resaltador-panel[hidden]{display:none}
 .resaltador-ayuda{flex:1 1 100%;font-size:14px;line-height:1.4}
 .resaltador-ayuda blockquote{margin:4px 0 0;font-family:Georgia,serif;font-style:italic;overflow-wrap:anywhere}
+.lector-texto p.leyendo-voz{background:linear-gradient(90deg,rgba(243,226,167,.80),rgba(247,200,216,.55));box-shadow:0 0 0 6px rgba(243,226,167,.55);border-radius:8px;transition:background .3s,box-shadow .3s}
+html[data-tema="noche"] .lector-texto p.leyendo-voz{background:rgba(212,175,55,.30);box-shadow:0 0 0 6px rgba(212,175,55,.30)}
+body.escuchar-tocar .lector-texto p{cursor:pointer}
+.resaltador-fijo .escuchar-btn{min-height:52px;padding:12px 20px;border-radius:999px;background:var(--superficie);color:var(--tinta);border:2px solid var(--dorado);font-weight:800;font-size:17px;box-shadow:0 12px 30px rgba(60,45,20,.32)}
+.resaltador-fijo .escuchar-btn.activo{background:var(--dorado);color:#3a2f2a}
+.escuchar-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.escuchar-panel{display:flex;flex-direction:column;gap:8px;background:var(--superficie);border:1px solid var(--borde);border-radius:20px;padding:12px;box-shadow:0 14px 34px rgba(60,45,20,.28);width:min(92vw,360px);box-sizing:border-box}
+.escuchar-panel[hidden]{display:none}
+.escuchar-panel .acts{margin:0}
+.escuchar-panel button{min-height:48px}
+.escuchar-panel label{margin:0;font-size:14px}
+.escuchar-estado{font-size:14px;line-height:1.4;color:var(--suave)}
 mark.resalto{border-radius:4px;padding:0 2px;color:#3a2f2a;cursor:pointer}
 .resaltador-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;align-items:center;background:var(--superficie);border:1px solid var(--borde);border-radius:999px;padding:8px 12px;box-shadow:0 14px 34px rgba(60,45,20,.28);max-width:96vw;flex-wrap:wrap;justify-content:center}
 .resaltador-bar b{font-size:14px}
@@ -211,6 +223,9 @@ const esc=s=>String(s??'');
 let user=null,acceso=null,view='inicio',source='Open Library',q='',categoria='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
 let lectorParteActual=0,lectorContextoActual='',lectorPaginaPdf=1,repintarTextoActual=null,dibujarResaltosPdfActual=null,seleccionResalto=null,modoTocarResalto=false,inicioToqueResalto=null,ultimoToqueResalto=0,pdfTextoActual=null;
+/* Escuchar el libro (voz del dispositivo, en español) */
+let vozEstado='detenido',vozParrafos=[],vozIndice=0,vozTrozo=0,vozTrozos=[],vozGeneracion=0,vozVelocidad=1,vozNombre='';
+try{vozVelocidad=Math.min(1.5,Math.max(.75,parseFloat(localStorage.getItem('literiaVozVelocidad'))||1));vozNombre=localStorage.getItem('literiaVozNombre')||''}catch(e){}
 let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url)||b.fuente==='Mi PDF');
@@ -576,6 +591,7 @@ function landing(){
       el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de LiterIA es por la app que los descubre y organiza tu biblioteca.'})),
       el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
       el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde Mi librero, con Descargar respaldo.'})),
+      el('details',{},el('summary',{textContent:'¿Me puede leer el libro en voz alta?'}),el('p',{textContent:'Sí. En el lector toca 🔊 Escuchar y LiterIA te lee en español, párrafo por párrafo, con pausa, velocidad a tu gusto y avance automático de página.'})),
       el('details',{},el('summary',{textContent:'¿Necesito internet para leer?'}),el('p',{textContent:'Para explorar y leer sí, pero todo se abre aquí dentro de LiterIA, sin salir a otra página.'}))),
     el('section',{className:'card',style:'text-align:center'},
       el('p',{className:'eyebrow',textContent:'Soporte'}),
@@ -789,18 +805,18 @@ function abrirLector(b){
   const mine=db.libros.find(x=>x.url===b.url);
   lector=mine||b;
   if(mine&&(mine.status||'Por leer')==='Por leer'){mine.status='Leyendo';save()}
-  repintarTextoActual=null;dibujarResaltosPdfActual=null;seleccionResalto=null;ocultarBarraResalto();
+  repintarTextoActual=null;dibujarResaltosPdfActual=null;seleccionResalto=null;ocultarBarraResalto();detenerVoz();
   iniciarSesionLectura(lector);
   view='lector';render();window.scrollTo(0,0);
 }
 function cerrarLector(){
-  finalizarSesion();seleccionResalto=null;quitarResaltadorFijo();
+  detenerVoz();finalizarSesion();seleccionResalto=null;quitarResaltadorFijo();
   repintarTextoActual=null;dibujarResaltosPdfActual=null;
   lectorToken++;view=lectorRegreso;lector=null;render();
   requestAnimationFrame(()=>window.scrollTo(0,lectorScroll));
 }
 function volverInicio(){
-  finalizarSesion();seleccionResalto=null;quitarResaltadorFijo();
+  detenerVoz();finalizarSesion();seleccionResalto=null;quitarResaltadorFijo();
   repintarTextoActual=null;dibujarResaltosPdfActual=null;
   lectorToken++;lector=null;view='inicio';render();
   requestAnimationFrame(()=>window.scrollTo(0,0));
@@ -861,7 +877,8 @@ function feedbackBotonResalto(){
   b.textContent=!modoTocarResalto?'🖍️ Resaltar':(seleccionResalto?'🎨 Elige un color':'👆 Toca una frase');
 }
 function quitarResaltadorFijo(){
-  modoTocarResalto=false;document.body.classList.remove('resalto-tocar');limpiarPreviaResalto();
+  detenerVoz();
+  modoTocarResalto=false;document.body.classList.remove('resalto-tocar','escuchar-tocar');limpiarPreviaResalto();
   document.querySelectorAll('#resaltadorFijo,.resaltador-bar').forEach(x=>x.remove());
 }
 function ocultarBarraResalto(){
@@ -873,6 +890,275 @@ function ocultarBarraResalto(){
   const b=document.querySelector('#resaltarBtn');
   if(b){b.setAttribute('aria-expanded','false');feedbackBotonResalto()}
 }
+/* Escuchar el libro: voz en español del dispositivo (sin costo ni servidor).
+   Lee párrafo por párrafo, en trozos cortos por frase para que iPhone no
+   corte la lectura, resalta el párrafo que va leyendo y al terminar la
+   parte/página sigue sola con la siguiente. Pausar cancela y Continuar
+   retoma la frase donde iba (pause() de iOS no es confiable). */
+let vozUtteranceActual=null,vozTimerResume=null;
+function vocesEspanol(){
+  if(!('speechSynthesis' in window))return[];
+  const puntaje=v=>{
+    const lang=(v.lang||'').toLowerCase().replace('_','-'),nombre=(v.name||'').toLowerCase();
+    let p=lang==='es-mx'?40:lang==='es-419'?32:lang==='es-us'?26:lang==='es-es'?20:10;
+    if(/paulina|mónica|monica|sabina|luciana|marisol|esperanza|angélica|angelica|female|mujer/.test(nombre))p+=15;
+    if(v.localService)p+=5;
+    return p;
+  };
+  return speechSynthesis.getVoices()
+    .filter(v=>/^es([-_]|$)/i.test(v.lang||''))
+    .sort((a,b)=>puntaje(b)-puntaje(a));
+}
+function vozElegida(){
+  const voces=vocesEspanol();
+  return voces.find(v=>v.name===vozNombre)||voces[0]||null;
+}
+function poblarVoces(){
+  const sel=document.querySelector('#vozSelect');if(!sel)return;
+  const voces=vocesEspanol();
+  sel.replaceChildren(...(voces.length
+    ?voces.map(v=>new Option(v.name+' ('+v.lang+')',v.name))
+    :[new Option('Voz en español de tu dispositivo','')]));
+  const elegida=vozElegida();
+  sel.value=elegida?elegida.name:'';
+  sel.disabled=!voces.length;
+}
+function parrafosVoz(){
+  return[...document.querySelectorAll('.lector-texto p')]
+    .filter(p=>{const t=(p.textContent||'').replace(/\s+/g,' ').trim();
+      return t.length>1&&!/^Esta página no trae texto/.test(t)});
+}
+function indiceParrafoVisible(pars){
+  const i=pars.findIndex(p=>p.getBoundingClientRect().bottom>140);
+  return i<0?0:i;
+}
+function trozosDe(texto){
+  const frases=texto.match(/[^.!?…]+[.!?…]+["»”)]*\s*|[^.!?…]+$/g)||[texto];
+  const trozos=[];let actual='';
+  const empujar=()=>{if(actual.trim())trozos.push(actual.trim());actual=''};
+  for(const frase of frases){
+    let resto=frase.trim();
+    while(resto.length>220){
+      const corte=Math.max(resto.lastIndexOf(', ',220),resto.lastIndexOf('; ',220),resto.lastIndexOf(' ',220));
+      const n=corte>60?corte+1:220;
+      if(actual)empujar();
+      trozos.push(resto.slice(0,n).trim());resto=resto.slice(n).trim();
+    }
+    if(actual&&actual.length+resto.length+1>220)empujar();
+    actual=actual?actual+' '+resto:resto;
+  }
+  empujar();
+  return trozos.length?trozos:[texto];
+}
+function limpiarMarcaVoz(){document.querySelectorAll('.lector-texto p.leyendo-voz').forEach(p=>p.classList.remove('leyendo-voz'))}
+function marcarVoz(p,desplazar=true){
+  limpiarMarcaVoz();
+  if(!p)return;
+  p.classList.add('leyendo-voz');
+  if(desplazar)try{p.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){p.scrollIntoView()}
+}
+function pintarPanelVoz(mensaje){
+  const estado=document.querySelector('#escucharEstado');
+  const play=document.querySelector('#vozPlayBtn');
+  const boton=document.querySelector('#escucharBtn');
+  if(estado){
+    estado.textContent=mensaje||(vozEstado==='leyendo'
+      ?'🔊 Leyendo… el párrafo dorado es el que va. Al terminar sigue sola la siguiente parte o página.'
+      :vozEstado==='pausado'
+      ?'⏸ Pausado. Toca Continuar y retomo la frase donde iba.'
+      :'Toca ▶ Escuchar y te leo desde donde vas. También puedes tocar un párrafo para empezar ahí.');
+  }
+  if(play)play.textContent=vozEstado==='leyendo'?'⏸ Pausar':vozEstado==='pausado'?'▶ Continuar':'▶ Escuchar';
+  if(boton){
+    boton.textContent=vozEstado==='leyendo'?'⏸ Pausar':vozEstado==='pausado'?'▶ Continuar':'🔊 Escuchar';
+    boton.classList.toggle('activo',vozEstado!=='detenido');
+    boton.setAttribute('aria-label',vozEstado==='leyendo'?'Pausar la lectura en voz alta':vozEstado==='pausado'?'Continuar la lectura en voz alta':'Escuchar este libro en voz alta');
+  }
+}
+function abrirPanelEscuchar(){
+  const fijo=asegurarResaltadorFijo();if(!fijo)return;
+  ocultarBarraResalto();
+  const panel=fijo.querySelector('#escucharPanel');
+  if(panel)panel.hidden=false;
+  document.body.classList.add('escuchar-tocar');
+  fijo.querySelector('#escucharBtn')?.setAttribute('aria-expanded','true');
+  poblarVoces();pintarPanelVoz();
+}
+function cerrarPanelEscuchar(){
+  const panel=document.querySelector('#escucharPanel');
+  if(panel)panel.hidden=true;
+  document.body.classList.remove('escuchar-tocar');
+  document.querySelector('#escucharBtn')?.setAttribute('aria-expanded','false');
+}
+function hablarTrozo(gen){
+  if(gen!==vozGeneracion||vozEstado!=='leyendo')return;
+  if(vozIndice>=vozParrafos.length){avanzarVoz(gen);return}
+  const p=vozParrafos[vozIndice];
+  if(!p||!p.isConnected){detenerVoz('Se detuvo la lectura porque cambiaste de página o parte. Toca 🔊 Escuchar para seguir desde aquí.');return}
+  if(!vozTrozos.length){
+    vozTrozos=trozosDe((p.textContent||'').replace(/\s+/g,' ').trim());
+    marcarVoz(p);
+  }
+  if(vozTrozo>=vozTrozos.length){vozIndice++;vozTrozo=0;vozTrozos=[];hablarTrozo(gen);return}
+  const u=new SpeechSynthesisUtterance(vozTrozos[vozTrozo]);
+  const voz=vozElegida();
+  if(voz)u.voice=voz;
+  u.lang=voz?.lang||'es-MX';
+  u.rate=vozVelocidad;
+  vozUtteranceActual=u;
+  u.onend=()=>{
+    if(gen!==vozGeneracion||vozEstado!=='leyendo')return;
+    vozTrozo++;hablarTrozo(gen);
+  };
+  u.onerror=e=>{
+    if(gen!==vozGeneracion||vozEstado!=='leyendo')return;
+    if(e.error==='canceled'||e.error==='interrupted')return;
+    detenerVoz('La voz de tu dispositivo se detuvo. Toca 🔊 Escuchar para intentarlo otra vez.');
+  };
+  speechSynthesis.speak(u);
+  /* Chrome a veces pausa solo las lecturas largas: se le recuerda seguir */
+  clearInterval(vozTimerResume);
+  vozTimerResume=setInterval(()=>{if(vozEstado==='leyendo')try{speechSynthesis.resume()}catch(e){}},10000);
+}
+function empezarVoz(desde){
+  abrirPanelEscuchar();
+  if(!('speechSynthesis' in window)){
+    pintarPanelVoz('Este dispositivo no trae voz para leer en voz alta. Prueba en tu teléfono o tablet.');
+    return;
+  }
+  const pars=parrafosVoz();
+  if(!pars.length){
+    pintarPanelVoz(document.querySelector('.pdf-visor,.lector-frame')
+      ?'Para que te lo lea, entra a la vista 📄 Texto: ahí sí puedo leer los párrafos. En PDF original o páginas escaneadas no hay texto que leer.'
+      :'Espera a que cargue el texto del libro y toca 🔊 Escuchar otra vez.');
+    return;
+  }
+  vozGeneracion++;const gen=vozGeneracion;
+  try{speechSynthesis.cancel()}catch(e){}
+  vozParrafos=pars;
+  vozIndice=Math.min(pars.length-1,Math.max(0,desde??indiceParrafoVisible(pars)));
+  vozTrozo=0;vozTrozos=[];vozEstado='leyendo';
+  pintarPanelVoz(vocesEspanol().length?undefined:'🔊 Leyendo con la voz de tu dispositivo. Si suena rara, revisa que tu teléfono tenga instalada una voz en español.');
+  hablarTrozo(gen);
+}
+function pausarVoz(){
+  if(vozEstado!=='leyendo')return;
+  vozGeneracion++;
+  try{speechSynthesis.cancel()}catch(e){}
+  clearInterval(vozTimerResume);
+  vozEstado='pausado';
+  pintarPanelVoz();
+}
+function continuarVoz(){
+  if(vozEstado!=='pausado'){empezarVoz();return}
+  if(!vozParrafos[vozIndice]?.isConnected){
+    const pars=parrafosVoz();
+    if(!pars.length){detenerVoz('Para seguir escuchando, entra a la vista 📄 Texto.');return}
+    vozParrafos=pars;vozIndice=0;vozTrozo=0;vozTrozos=[];
+  }
+  vozGeneracion++;const gen=vozGeneracion;
+  vozEstado='leyendo';
+  marcarVoz(vozParrafos[vozIndice]);
+  pintarPanelVoz();
+  hablarTrozo(gen);
+}
+function detenerVoz(mensaje){
+  vozGeneracion++;
+  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
+  clearInterval(vozTimerResume);
+  vozEstado='detenido';vozParrafos=[];vozIndice=0;vozTrozo=0;vozTrozos=[];vozUtteranceActual=null;
+  limpiarMarcaVoz();
+  pintarPanelVoz(mensaje);
+}
+function alternarVoz(){
+  if(vozEstado==='leyendo'){abrirPanelEscuchar();pausarVoz()}
+  else if(vozEstado==='pausado'){abrirPanelEscuchar();continuarVoz()}
+  else empezarVoz();
+}
+function saltarVoz(delta){
+  const pars=parrafosVoz();
+  if(!pars.length){empezarVoz();return}
+  if(vozEstado==='detenido'){empezarVoz(Math.min(pars.length-1,Math.max(0,indiceParrafoVisible(pars)+delta)));return}
+  if(!vozParrafos[vozIndice]?.isConnected)vozParrafos=pars;
+  vozIndice=Math.min(vozParrafos.length-1,Math.max(0,vozIndice+delta));
+  vozTrozo=0;vozTrozos=[];
+  marcarVoz(vozParrafos[vozIndice]);
+  if(vozEstado==='leyendo'){
+    vozGeneracion++;const gen=vozGeneracion;
+    try{speechSynthesis.cancel()}catch(e){}
+    pintarPanelVoz();hablarTrozo(gen);
+  }else pintarPanelVoz();
+}
+function avanzarVoz(gen){
+  /* Terminó la parte/página: sigue sola con la siguiente, si hay */
+  const firma=vozParrafos.map(p=>(p.textContent||'').trim()).join('|').slice(0,600);
+  const botonSiguiente=()=>[...document.querySelectorAll('button')]
+    .find(b=>['Parte siguiente →','Siguiente →'].includes((b.textContent||'').trim()));
+  let boton=botonSiguiente();
+  const infoParte=[...document.querySelectorAll('#lectorContenido p,#lectorContenido b')]
+    .map(x=>(x.textContent||'').trim().match(/^(?:Parte|Página) (\d+) de (\d+)/)).find(Boolean);
+  if(!boton||(infoParte&&infoParte[1]===infoParte[2])){
+    detenerVoz('Terminaste esta parte. 🌸 Toca 🔊 Escuchar cuando quieras seguir.');return;
+  }
+  pintarPanelVoz('Siguiente parte… 📖');
+  let intentos=0,saltos=0;
+  boton.click();
+  const revisar=()=>{
+    if(gen!==vozGeneracion||vozEstado!=='leyendo')return;
+    const pars=parrafosVoz();
+    const firmaNueva=pars.map(p=>(p.textContent||'').trim()).join('|').slice(0,600);
+    if(pars.length&&firmaNueva&&firmaNueva!==firma){
+      vozParrafos=pars;vozIndice=0;vozTrozo=0;vozTrozos=[];
+      pintarPanelVoz();hablarTrozo(gen);return;
+    }
+    intentos++;
+    /* Página sin texto (portada/escaneada): se salta a la siguiente */
+    if(!pars.length&&intentos>=3&&saltos<8){
+      boton=botonSiguiente();
+      if(boton){saltos++;intentos=0;boton.click();setTimeout(revisar,450);return}
+    }
+    if(intentos>14){detenerVoz('Terminaste esta parte. 🌸 Toca 🔊 Escuchar cuando quieras seguir.');return}
+    setTimeout(revisar,350);
+  };
+  setTimeout(revisar,450);
+}
+function reiniciarTrozoVoz(){
+  if(vozEstado!=='leyendo')return;
+  vozGeneracion++;const gen=vozGeneracion;
+  try{speechSynthesis.cancel()}catch(e){}
+  hablarTrozo(gen);
+}
+/* Repintar por un resaltado reemplaza los párrafos: la voz se reenlaza
+   al mismo índice para no perder el hilo ni el párrafo dorado. */
+function repintarSinPerderVoz(){
+  const y=window.scrollY;
+  if(repintarTextoActual)repintarTextoActual();
+  if(vozEstado!=='detenido'){
+    const pars=parrafosVoz();
+    if(pars.length){
+      vozParrafos=pars;
+      vozIndice=Math.min(vozIndice,pars.length-1);
+      marcarVoz(vozParrafos[vozIndice],false);
+    }
+  }
+  window.scrollTo(0,y);
+}
+if('speechSynthesis' in window){
+  speechSynthesis.addEventListener?.('voiceschanged',()=>{poblarVoces()});
+}
+window.addEventListener('pagehide',()=>{if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}});
+/* Con el panel de Escuchar abierto, tocar un párrafo empieza ahí */
+document.addEventListener('click',e=>{
+  if(view!=='lector'||!lector||modoTocarResalto)return;
+  if(!document.body.classList.contains('escuchar-tocar'))return;
+  if(e.target?.closest?.('#resaltadorFijo,mark.resalto'))return;
+  const sel=window.getSelection();
+  if(sel&&!sel.isCollapsed)return;
+  const parrafo=e.target?.closest?.('.lector-texto p');
+  if(!parrafo)return;
+  const pars=parrafosVoz(),i=pars.indexOf(parrafo);
+  if(i>=0)empezarVoz(i);
+});
 function asegurarResaltadorFijo(){
   if(view!=='lector'||!lector){quitarResaltadorFijo();return null}
   let fijo=document.querySelector('#resaltadorFijo');
@@ -881,6 +1167,7 @@ function asegurarResaltadorFijo(){
   panel.hidden=true;
   const boton=btn('🖍️ Resaltar',()=>{
     if(!panel.hidden){seleccionResalto=null;ocultarBarraResalto();window.getSelection()?.removeAllRanges();return}
+    cerrarPanelEscuchar();
     if(!revisarSeleccionResalto()){seleccionResalto=null;window.getSelection()?.removeAllRanges()}
     mostrarBarraResalto();
   },'resaltar-btn');
@@ -888,8 +1175,45 @@ function asegurarResaltadorFijo(){
   boton.setAttribute('aria-expanded','false');
   boton.setAttribute('aria-pressed','false');
   boton.setAttribute('aria-label','Resaltar una frase de lo que estás leyendo');
-  fijo=el('div',{id:'resaltadorFijo',className:'resaltador-fijo'},panel,boton);
+  const panelEscuchar=el('div',{id:'escucharPanel',className:'escuchar-panel',role:'toolbar','aria-label':'Escuchar este libro'});
+  panelEscuchar.hidden=true;
+  const estado=el('div',{id:'escucharEstado',className:'escuchar-estado','aria-live':'polite'});
+  const play=btn('▶ Escuchar',alternarVoz,'primario');play.id='vozPlayBtn';
+  const detener=btn('⏹ Detener',()=>detenerVoz(),'pill');
+  const anterior=btn('⏮',()=>saltarVoz(-1),'pill');
+  anterior.setAttribute('aria-label','Párrafo anterior');
+  const siguiente=btn('⏭',()=>saltarVoz(1),'pill');
+  siguiente.setAttribute('aria-label','Párrafo siguiente');
+  const cerrar=btn('✕',cerrarPanelEscuchar,'pill');
+  cerrar.setAttribute('aria-label','Cerrar el panel de escucha');
+  const selVoz=el('select',{id:'vozSelect','aria-label':'Voz en español'});
+  selVoz.onchange=()=>{
+    vozNombre=selVoz.value;
+    try{localStorage.setItem('literiaVozNombre',vozNombre)}catch(e){}
+    reiniciarTrozoVoz();
+  };
+  const selVelocidad=el('select',{id:'vozVelocidadSelect','aria-label':'Velocidad de lectura'},
+    ...[[.75,'🐢 Lenta · 0.75×'],[.9,'0.9×'],[1,'Normal · 1×'],[1.15,'1.15×'],[1.3,'1.3×'],[1.5,'🐇 Rápida · 1.5×']]
+      .map(([v,t])=>new Option(t,String(v))));
+  selVelocidad.value=String(vozVelocidad);
+  if(selVelocidad.value!==String(vozVelocidad))selVelocidad.value='1';
+  selVelocidad.onchange=()=>{
+    vozVelocidad=parseFloat(selVelocidad.value)||1;
+    try{localStorage.setItem('literiaVozVelocidad',String(vozVelocidad))}catch(e){}
+    reiniciarTrozoVoz();
+  };
+  panelEscuchar.append(estado,
+    el('div',{className:'acts'},play,detener,anterior,siguiente,cerrar),
+    el('label',{},'Voz en español',selVoz),
+    el('label',{},'Velocidad',selVelocidad));
+  const botonEscuchar=btn('🔊 Escuchar',alternarVoz,'escuchar-btn');
+  botonEscuchar.id='escucharBtn';
+  botonEscuchar.setAttribute('aria-expanded','false');
+  botonEscuchar.setAttribute('aria-label','Escuchar este libro en voz alta');
+  fijo=el('div',{id:'resaltadorFijo',className:'resaltador-fijo'},
+    panel,panelEscuchar,el('div',{className:'escuchar-fila'},botonEscuchar,boton));
   document.body.append(fijo);
+  poblarVoces();pintarPanelVoz();
   return fijo;
 }
 function abrirPanelResalto(...nodos){
@@ -900,6 +1224,7 @@ function abrirPanelResalto(...nodos){
   fijo.querySelector('#resaltarBtn').setAttribute('aria-expanded','true');
 }
 function mostrarBarraResalto(mensaje){
+  cerrarPanelEscuchar();
   /* Resaltar activo: tocar la página elige el renglón; tocar otro lo cambia. */
   modoTocarResalto=true;document.body.classList.add('resalto-tocar');
   const ayuda=seleccionResalto
@@ -918,6 +1243,7 @@ function mostrarBarraResalto(mensaje){
     btn('✕',()=>{seleccionResalto=null;ocultarBarraResalto();window.getSelection()?.removeAllRanges()},'pill'));
 }
 function mostrarBarraQuitar(id){
+  cerrarPanelEscuchar();
   seleccionResalto=null;modoTocarResalto=false;document.body.classList.remove('resalto-tocar');limpiarPreviaResalto();
   feedbackBotonResalto();
   abrirPanelResalto(
@@ -946,14 +1272,14 @@ function guardarResalto(color){
   const rb=document.querySelector('#resaltarBtn');
   if(rb){rb.textContent='✓ Resaltado';setTimeout(()=>{if(rb.isConnected&&!modoTocarResalto)feedbackBotonResalto()},1600)}
   save();refrescarListaResaltados();
-  if(repintarTextoActual){const y=window.scrollY;repintarTextoActual();window.scrollTo(0,y)}
+  repintarSinPerderVoz()
   if(dibujarResaltosPdfActual)dibujarResaltosPdfActual();
 }
 function quitarResalto(id){
   const mine=libroEnLibrero();if(!mine)return;
   mine.resaltados=(mine.resaltados||[]).filter(r=>r.id!==id);
   ocultarBarraResalto();save();refrescarListaResaltados();
-  if(repintarTextoActual){const y=window.scrollY;repintarTextoActual();window.scrollTo(0,y)}
+  repintarSinPerderVoz()
   if(dibujarResaltosPdfActual)dibujarResaltosPdfActual();
 }
 function seccionResaltados(mine){
@@ -2046,6 +2372,7 @@ function abrirAsistente(){
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
     el('details',{},el('summary',{textContent:'¿Mi librero se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
     el('details',{},el('summary',{textContent:'¿Cómo resalto una frase?'}),el('p',{textContent:'Mientras lees, toca el botón 🖍️ Resaltar que siempre está abajo a la izquierda, selecciona tu frase con el dedo o toca un párrafo, y elige un color pastel. Tus frases quedan en “Mis frases resaltadas” y en tus notas, guardadas en tu cuenta. En tu propio PDF se lee en vista Texto, con párrafos seleccionables; con “PDF original” ves la página tal cual.'})),
+    el('details',{},el('summary',{textContent:'¿LiterIA me puede leer mi libro?'}),el('p',{textContent:'Sí. Dentro del lector toca el botón 🔊 Escuchar (abajo a la izquierda) y te leo en español desde donde vas, con el párrafo que va en dorado. Puedes pausar, continuar, cambiar la velocidad y la voz, tocar un párrafo para empezar ahí, y al terminar la parte o página sigo sola con la siguiente. En tu propio PDF funciona en la vista Texto; en PDF original o páginas escaneadas no hay texto que leer.'})),
     el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
     el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Puedes subir la portada de tu libro, escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
     el('details',{},el('summary',{textContent:'¿Cuánto cuesta y cómo uso mi código de fundadora?'}),el('p',{textContent:'LiterIA cuesta $69 MXN al mes o $599 MXN al año. Las primeras 50 fundadoras pagan $39 MXN al mes: canjea tu código en la pantalla de activación o en la sección Precio y aparecerá tu pago de $39.'})),
