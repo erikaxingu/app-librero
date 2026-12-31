@@ -71,6 +71,12 @@ nav.tabs svg{width:26px;height:26px}
 .cover{width:70px;height:104px;flex:none;border-radius:8px;background:linear-gradient(160deg,var(--verde2),var(--verde));color:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:3px 3px 0 var(--dorado)}
 .cover svg{width:34px;height:34px}
 .cover img{width:100%;height:100%;object-fit:cover}
+.portada-editor{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:10px 0}
+.portada-grande{width:105px;height:150px;border-radius:10px}
+.portada-grande svg{width:44px;height:44px}
+.portada-controles{flex:1;min-width:210px}
+.portada-controles label{margin-top:0}
+.portada-ayuda{color:var(--suave);margin:8px 0}
 progress{width:100%;accent-color:var(--verde);height:14px}
 dialog{width:min(560px,94vw);max-height:92vh;overflow:auto;border:0;border-radius:22px;background:var(--fondo);color:var(--tinta);padding:22px}
 dialog::backdrop{background:rgba(20,32,28,.55)}
@@ -151,7 +157,7 @@ const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,classNa
 const esc=s=>String(s??'');
 let user=null,acceso=null,view='inicio',source='Open Library',q='',categoria='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
-let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',capitulos:[],capituloActual:''}};
+let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
 const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url)||b.fuente==='Mi PDF');
 const cacheKey=()=>user?'librero_cartera_'+user.id:'librero_v1';
@@ -198,6 +204,7 @@ function asegurarDatos(){
   if(!Array.isArray(db.lectura.agenda))db.lectura.agenda=[];
   if(!db.miLibro||typeof db.miLibro!=='object')db.miLibro={titulo:'',autora:'',sinopsis:'',capitulos:[],capituloActual:''};
   if(!Array.isArray(db.miLibro.capitulos))db.miLibro.capitulos=[];
+  if(typeof db.miLibro.portada!=='string')db.miLibro.portada='';
 }
 const pad2=n=>String(n).padStart(2,'0');
 function fechaKey(d=new Date()){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
@@ -566,26 +573,96 @@ function pantallaPago(){
       el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))));
   pie();
 }
+/* Portadas: imagen recortada a formato de libro y comprimida;
+   se guarda como data URL dentro de db, así viaja en el respaldo en la nube. */
+async function procesarPortada(file){
+  if(!file||!/^image\//.test(file.type||''))throw new Error('Elige una imagen para la portada.');
+  if(file.size>15*1024*1024)throw new Error('Esa imagen pesa más de 15 MB. Elige una más ligera.');
+  let bmp=null,url='';
+  try{
+    if(window.createImageBitmap)bmp=await createImageBitmap(file);
+    else throw 0;
+  }catch(e){
+    url=URL.createObjectURL(file);
+    bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  }
+  try{
+    const ancho=bmp.width,alto=bmp.height;
+    if(!ancho||!alto)throw new Error('No se pudo leer esa imagen.');
+    const ratio=2/3;let sw=ancho,sh=alto,sx=0,sy=0;
+    if(ancho/alto>ratio){sw=Math.round(alto*ratio);sx=Math.round((ancho-sw)/2)}
+    else{sh=Math.round(ancho/ratio);sy=Math.round((alto-sh)/2)}
+    for(const [w,h] of [[600,900],[480,720],[360,540]]){
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const ctx=c.getContext('2d');ctx.fillStyle='#fffaf0';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(bmp,sx,sy,sw,sh,0,0,w,h);
+      for(const calidad of [.84,.74,.64]){
+        const data=c.toDataURL('image/jpeg',calidad);
+        if(data.length<=520000)return data;
+      }
+    }
+    throw new Error('No se pudo comprimir esa imagen. Prueba con otra.');
+  }finally{
+    if(bmp&&bmp.close)bmp.close();
+    if(url)URL.revokeObjectURL(url);
+  }
+}
+function selectorPortada(inicial,alCambiar,textoListo='Vista previa lista ✓ Se guarda en tu cuenta.') {
+  let valor=typeof inicial==='string'?inicial:'';
+  const vista=el('div',{className:'cover portada-grande','aria-label':'Vista previa de la portada'});
+  const estado=el('p',{className:'portada-ayuda',textContent:valor?'Portada guardada en tu cuenta ✓':'Opcional: sube una imagen y se ajustará a formato de portada.'});
+  const quitar=btn('Quitar portada',async()=>{
+    valor='';pintar();estado.textContent='Sin portada. Puedes subir una cuando quieras.';
+    await alCambiar(valor);
+  });
+  const archivo=el('input',{type:'file',accept:'image/*','aria-label':'Subir portada',onchange:async()=>{
+    const f=archivo.files&&archivo.files[0];if(!f)return;
+    archivo.disabled=true;estado.textContent='Preparando tu portada…';
+    try{
+      valor=await procesarPortada(f);pintar();
+      estado.textContent=textoListo;
+      await alCambiar(valor);
+    }catch(e){
+      estado.textContent=e&&e.message?e.message:'No se pudo usar esa imagen. Prueba con otra.';
+    }finally{archivo.disabled=false;archivo.value=''}
+  }});
+  function pintar(){
+    if(valor){
+      const i=el('img',{src:valor,alt:'Vista previa de la portada'});
+      i.onerror=()=>{vista.innerHTML=svgLibro};
+      vista.replaceChildren(i);
+    }else vista.innerHTML=svgLibro;
+    quitar.hidden=!valor;
+  }
+  pintar();
+  const nodo=el('div',{className:'portada-editor'},vista,
+    el('div',{className:'portada-controles'},
+      el('label',{},'Portada (opcional)',archivo),estado,
+      el('div',{className:'acts'},quitar)));
+  return{nodo,valor:()=>valor};
+}
 function editBook(b){
   const st=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
   const pct=el('input',{type:'number',min:0,max:100,value:b.pct||0});
   const note=el('textarea',{rows:4,value:b.note||''});
   st.value=b.status||'Por leer';
+  const portada=selectorPortada(b.cover||'',()=>{},'Vista previa lista ✓ Se guardará al tocar Guardar.');
   const d=$('#d');d.className='';
-  d.replaceChildren(el('h3',{textContent:b.title}),
+  d.replaceChildren(el('h3',{textContent:b.title}),portada.nodo,
     el('label',{},'Estado',st),el('label',{},'Avance (%)',pct),el('label',{},'Mis notas',note),
     el('div',{className:'acts'},
       btn('Guardar',()=>{b.status=st.value;b.pct=st.value==='Leído'?100:Math.min(100,Math.max(0,+pct.value||0));
         if(st.value==='Leído')b.done=b.done||new Date().getFullYear();else delete b.done;
-        b.note=note.value;save();d.close();render()},'primario'),
+        b.note=note.value;b.cover=portada.valor();save();d.close();render()},'primario'),
       btn('Quitar de mi librero',()=>{if(b.pdfId)idbPdf('borrar',b.pdfId).catch(()=>{});db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
       btn('Cerrar',()=>d.close())));
   d.showModal();
 }
 function bookCard(b){
   const mine=db.libros.find(x=>x.url===b.url);
+  if(mine)b=mine;
   const cover=el('div',{className:'cover'});cover.innerHTML=svgLibro;
-  if(b.cover&&b.cover.startsWith('https://')){
+  if(b.cover&&(b.cover.startsWith('https://')||b.cover.startsWith('data:image/'))){
     const i=el('img',{src:b.cover,alt:'',loading:'lazy'});i.onerror=()=>{cover.innerHTML=svgLibro};cover.replaceChildren(i);
   }
   return el('div',{className:'book'},cover,el('div',{},
@@ -1002,7 +1079,7 @@ async function blobDePdf(b){
   }
   return null;
 }
-async function subirPdf(file,titulo,autora){
+async function subirPdf(file,titulo,autora,portada=''){
   if(!file)return;
   if(file.size>PDF_MAX){alert('Ese PDF pesa más de 25 MB. Elige uno más ligero, por favor.');return}
   const buf=await file.arrayBuffer();
@@ -1014,7 +1091,7 @@ async function subirPdf(file,titulo,autora){
   db.libros.unshift({fuente:'Mi PDF',pdfId:id,pdfNombre:file.name,tamano:file.size,enNube,
     pdfData:enNube?bufferABase64(buf):'',url:'literia-pdf:'+id,
     title:titulo||file.name.replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').trim()||'Mi PDF',
-    author:autora||'Mi PDF',cover:'',status:'Por leer',pct:0,note:''});
+    author:autora||'Mi PDF',cover:portada||'',status:'Por leer',pct:0,note:''});
   save();render();
   alert(enNube?'Tu PDF quedó en Mi librero y se guarda en tu cuenta ✓'
     :'Tu PDF quedó en Mi librero, guardado en este dispositivo (pesa más de 2.5 MB y no viaja a la nube).');
@@ -1027,11 +1104,12 @@ function seccionSubirPdf(){
     const elegido=file.files&&file.files[0];
     estado.textContent=elegido?'PDF elegido: '+elegido.name+'. Toca Guardar en mi librero para agregarlo.':'Primero elige tu PDF y después toca Guardar en mi librero.';
   }});
+  const portada=selectorPortada('',()=>{},'Vista previa lista ✓ Se guardará al tocar Guardar en mi librero.');
   const guardar=btn('Guardar en mi librero',async()=>{
     const elegido=file.files&&file.files[0];
     if(!elegido){alert('Elige primero tu PDF.');file.focus();return}
     guardar.disabled=true;guardar.textContent='Guardando…';
-    try{await subirPdf(elegido,titulo.value.trim(),autora.value.trim())}
+    try{await subirPdf(elegido,titulo.value.trim(),autora.value.trim(),portada.valor())}
     finally{guardar.disabled=false;guardar.textContent='Guardar en mi librero'}
   },'primario');
   return el('section',{className:'card'},
@@ -1041,6 +1119,7 @@ function seccionSubirPdf(){
     el('label',{},'Título',titulo),
     el('label',{},'Autora o autor',autora),
     el('label',{},'Tu PDF',file),
+    portada.nodo,
     estado,
     el('div',{className:'acts'},guardar));
 }
@@ -1057,6 +1136,7 @@ function exportarMiLibro(formato){
   const l=db.miLibro,nombre=(l.titulo||'mi-libro').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'mi-libro';
   if(formato==='doc'){
     const html='<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><title>'+escaparHtml(l.titulo||'Mi libro')+'</title></head><body style="font-family:Georgia,serif;line-height:1.7">'
+      +(l.portada&&l.portada.startsWith('data:image/')?'<p style="text-align:center"><img src="'+l.portada+'" width="260" alt="Portada"></p>':'')
       +'<h1 style="text-align:center">'+escaparHtml(l.titulo||'Mi libro')+'</h1>'
       +(l.autora?'<p style="text-align:center">por '+escaparHtml(l.autora)+'</p>':'')
       +(l.sinopsis?'<p><i>'+escaparHtml(l.sinopsis)+'</i></p>':'')
@@ -1084,6 +1164,10 @@ function vistaEscribir(){
   const fTitulo=el('input',{type:'text',value:l.titulo||'',placeholder:'El título de tu libro',oninput:()=>{l.titulo=fTitulo.value;autoguardar()}});
   const fAutora=el('input',{type:'text',value:l.autora||'',placeholder:'Tu nombre de autora',oninput:()=>{l.autora=fAutora.value;autoguardar()}});
   const fSinopsis=el('textarea',{rows:3,value:l.sinopsis||'',placeholder:'¿De qué trata tu historia? Cuéntala en unas líneas…',oninput:()=>{l.sinopsis=fSinopsis.value;autoguardar()}});
+  const portada=selectorPortada(l.portada||'',v=>{
+    l.portada=v;save();
+    estado.textContent=v?'🖼️ Portada guardada en tu cuenta ✓':'Portada quitada. Se guarda solo en tu cuenta mientras escribes.';
+  });
   const fCapTitulo=el('input',{type:'text',value:actual.titulo||'',placeholder:'Título del capítulo',oninput:()=>{actual.titulo=fCapTitulo.value;autoguardar()}});
   const editor=el('textarea',{className:'editor-libro',value:actual.texto||'',placeholder:'Érase una vez… escribe aquí, sin prisa. Tu historia merece ser contada. 🌸',
     oninput:()=>{actual.texto=editor.value;pintarConteo();autoguardar()}});
@@ -1093,6 +1177,8 @@ function vistaEscribir(){
       el('h2',{textContent:'Tu historia merece ser contada ✍️'}),
       el('p',{textContent:'No solo leas clásicos: escribe el tuyo. Capítulo a capítulo, a tu ritmo, guardado en tu cuenta y listo para exportar cuando quieras.'})),
     el('section',{className:'card'},
+      el('h3',{textContent:'La portada de tu libro 🖼️'}),
+      portada.nodo,
       el('label',{},'Título de tu libro',fTitulo),
       el('label',{},'Tu nombre de autora',fAutora),
       el('label',{},'Sinopsis',fSinopsis),
@@ -1242,7 +1328,7 @@ $('#salirBtn').onclick=async()=>{
   finalizarSesion();
   await subirNube();
   try{localStorage.removeItem(cacheKey())}catch(e){}
-  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',capitulos:[],capituloActual:''}};view='inicio';results=[];msg='';
+  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]},miLibro:{titulo:'',autora:'',sinopsis:'',portada:'',capitulos:[],capituloActual:''}};view='inicio';results=[];msg='';
   await cargarResenas();landing();
 };
 /* Asistente: buhita lectora, sin IA externa */
@@ -1280,8 +1366,8 @@ function abrirAsistente(){
     el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar en mi librero” y aparecerá en Mi librero.'})),
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
     el('details',{},el('summary',{textContent:'¿Mi librero se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
-    el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
-    el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
+    el('details',{},el('summary',{textContent:'¿Puedo subir mi propio PDF?'}),el('p',{textContent:'Sí, en Mi librero, en “Sube tu PDF y léelo aquí”. Puedes subir también su portada. Se abre dentro de LiterIA; si pesa hasta 2.5 MB se guarda en tu cuenta.'})),
+    el('details',{},el('summary',{textContent:'¿Puedo escribir mi propio libro?'}),el('p',{textContent:'Sí, en la pestaña Escribe tu libro. Puedes subir la portada de tu libro, escribes por capítulos, se guarda solo en tu cuenta y puedes exportarlo en Word o texto.'})),
     el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
     el('div',{className:'acts'},
       el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Hablar con Soporte'}),
