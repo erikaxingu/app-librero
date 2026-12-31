@@ -1021,14 +1021,27 @@ async function subirPdf(file,titulo,autora){
 function seccionSubirPdf(){
   const titulo=el('input',{type:'text',placeholder:'Título (opcional, si no, uso el nombre del archivo)'});
   const autora=el('input',{type:'text',placeholder:'Autora o autor (opcional)'});
-  const file=el('input',{type:'file',accept:'application/pdf,.pdf',onchange:()=>subirPdf(file.files[0],titulo.value.trim(),autora.value.trim())});
+  const estado=el('p',{style:'color:var(--suave);margin:8px 0 0',textContent:'Primero elige tu PDF y después toca Guardar en mi librero.'});
+  const file=el('input',{type:'file',accept:'application/pdf,.pdf',onchange:()=>{
+    const elegido=file.files&&file.files[0];
+    estado.textContent=elegido?'PDF elegido: '+elegido.name+'. Toca Guardar en mi librero para agregarlo.':'Primero elige tu PDF y después toca Guardar en mi librero.';
+  }});
+  const guardar=btn('Guardar en mi librero',async()=>{
+    const elegido=file.files&&file.files[0];
+    if(!elegido){alert('Elige primero tu PDF.');file.focus();return}
+    guardar.disabled=true;guardar.textContent='Guardando…';
+    try{await subirPdf(elegido,titulo.value.trim(),autora.value.trim())}
+    finally{guardar.disabled=false;guardar.textContent='Guardar en mi librero'}
+  },'primario');
   return el('section',{className:'card'},
     el('p',{className:'eyebrow',textContent:'Tu propio PDF'}),
     el('h3',{textContent:'📄 Sube tu PDF y léelo aquí'}),
-    el('p',{style:'color:var(--suave)',textContent:'Elige un PDF de tu teléfono o computadora y se abre dentro de LiterIA, con tu avance y tus notas. Si pesa hasta 2.5 MB se guarda en tu cuenta; si pesa más, queda en este dispositivo.'}),
+    el('p',{style:'color:var(--suave)',textContent:'Elige un PDF de tu teléfono o computadora y toca Guardar en mi librero. Se abre dentro de LiterIA, con tu avance y tus notas. Si pesa hasta 2.5 MB se guarda en tu cuenta; si pesa más, queda en este dispositivo.'}),
     el('label',{},'Título',titulo),
     el('label',{},'Autora o autor',autora),
-    el('label',{},'Tu PDF',file));
+    el('label',{},'Tu PDF',file),
+    estado,
+    el('div',{className:'acts'},guardar));
 }
 
 /* Escribe tu libro: editor por capítulos con autoguardado en tu cuenta */
