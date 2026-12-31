@@ -84,6 +84,7 @@ details{margin:10px 0;background:var(--superficie);border:1px solid var(--borde)
 summary{font-weight:700;cursor:pointer}
 .lector-bar{position:sticky;top:76px;z-index:15;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--fondo) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--borde);border-radius:16px;padding:10px;margin:12px 0}
 .lector-bar h2{margin:0;font-size:21px;flex:1;min-width:160px}
+.volver-inicio{min-height:48px;padding:12px 18px;font-size:16px;white-space:nowrap}
 .lector-frame{width:100%;height:calc(100dvh - 250px);min-height:520px;border:1px solid var(--borde);border-radius:18px;background:#fff}
 .lector-texto{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.85;max-width:720px;margin:auto;padding:8px 4px 30px;overflow-wrap:anywhere}
 .lector-texto p{margin:0 0 1.1em;text-align:justify}
@@ -439,6 +440,15 @@ function cerrarLector(){
   lectorToken++;view=lectorRegreso;lector=null;render();
   requestAnimationFrame(()=>window.scrollTo(0,lectorScroll));
 }
+function volverInicio(){
+  lectorToken++;lector=null;view='explorar';render();
+  requestAnimationFrame(()=>window.scrollTo(0,0));
+}
+function botonVolverInicio(){
+  const b=btn('← Volver / Inicio',volverInicio,'primario volver-inicio');
+  b.setAttribute('aria-label','Volver al inicio, a Explorar');
+  return b;
+}
 function controlesLector(){
   const mine=db.libros.find(x=>x.url===lector.url);
   if(!mine){
@@ -576,7 +586,7 @@ async function cargarLector(contenedor){
       el('p',{textContent:e==='sin-texto'
         ?'Esta edición no trae texto digital público en su fuente. Prueba con otra edición desde Explorar; todo seguirá dentro de LiterIA.'
         :'La fuente no respondió. Vuelve e intenta de nuevo en un momento.'}),
-      btn('← Volver',cerrarLector,'primario')));
+      botonVolverInicio()));
   }
 }
 function vistaLector(){
@@ -584,7 +594,7 @@ function vistaLector(){
   const contenedor=el('div',{id:'lectorContenido'});
   const nodos=[
     el('div',{className:'lector-bar'},
-      btn('← Volver',cerrarLector,'primario'),
+      botonVolverInicio(),
       el('div',{style:'flex:1;min-width:160px'},el('h2',{textContent:b.title}),
         el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
       btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill'),
@@ -646,7 +656,9 @@ async function vistaPerfil(token,cabecera=[]){
   const suscripcion=acceso?.plan==='gratis'
     ?el('p',{textContent:'👑 Tu acceso está activo'})
     :el('p',{textContent:'Plan '+(acceso?.plan||'')+' · vence el '+vence});
-  const nodos=[...cabecera,el('h2',{textContent:'Perfil'}),
+  const nodos=[...cabecera,
+    el('div',{className:'acts'},botonVolverInicio()),
+    el('h2',{textContent:'Perfil'}),
     el('section',{className:'card'},avatar,
       el('label',{},'Tu nombre completo',nombre),
       el('label',{},'Ciudad',ciudad),
