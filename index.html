@@ -30,7 +30,7 @@ html[data-tema="dorado"]{--fondo:#faf3df;--fondo2:#f0e2bd;--superficie:#fffaf0;-
 html[data-tema="noche"]{--fondo:#211c2b;--fondo2:#17131f;--superficie:#2c2438;--tinta:#f7eadc;--suave:#cbbfd0;--verde:#cdbce6;--verde2:#b7c69a;--dorado:#d8b978;--rosa:#edb98f;--borde:#4a3d5c;--boton:#d8b978;--boton-tinta:#34251a;--acento:#b7c69a}
 body{margin:0;background:linear-gradient(180deg,var(--fondo),var(--fondo2));color:var(--tinta);font:16px/1.55 system-ui,-apple-system,sans-serif;min-height:100vh}
 h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--verde);line-height:1.2}
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fondo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:2px solid var(--dorado);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
+header{position:sticky;top:0;z-index:30;background:var(--fondo);border-bottom:2px solid var(--dorado);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
 .hbar{max-width:880px;margin:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logo{font:700 26px Georgia,serif;color:var(--verde);margin-right:auto;display:flex;align-items:center;gap:8px}
 .logo img{width:46px;height:46px;object-fit:contain;background:none;border:0;border-radius:0;box-shadow:none}
@@ -95,8 +95,15 @@ dialog::backdrop{background:rgba(20,32,28,.55)}
 .muestra{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid var(--borde)}
 details{margin:10px 0;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}
 summary{font-weight:700;cursor:pointer}
-.lector-bar{position:sticky;top:76px;z-index:15;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--fondo) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--borde);border-radius:16px;padding:10px;margin:12px 0}
-.lector-bar h2{margin:0;font-size:21px;flex:1;min-width:160px}
+.lector-bar{position:sticky;top:calc(var(--alto-encabezado,76px) + 8px);z-index:15;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--superficie);border:1px solid var(--borde);border-radius:16px;padding:10px;margin:12px 0;box-shadow:0 8px 24px rgba(60,45,20,.12)}
+.lector-bar h2{margin:0;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
+.lector-titulo{flex:1 1 220px;min-width:0}
+#lectorContenido{position:relative;z-index:0}
+.pdf-controles{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.pdf-controles button{min-height:48px}
+.pdf-pagina{width:76px!important;text-align:center}
+.pdf-visor{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - 330px);min-height:420px;border:1px solid var(--borde);border-radius:18px;background:#fff;padding:8px;text-align:center}
+.pdf-visor canvas{display:block;margin:auto;max-width:none;background:#fff}
 .volver-inicio{min-height:48px;padding:12px 18px;font-size:16px;white-space:nowrap}
 .lector-frame{width:100%;height:calc(100dvh - 250px);min-height:520px;border:1px solid var(--borde);border-radius:18px;background:#fff}
 .lector-texto{font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:1.85;max-width:720px;margin:auto;padding:8px 4px 30px;overflow-wrap:anywhere}
@@ -130,7 +137,7 @@ input[type=range]{padding:0;accent-color:var(--verde)}
 @media(max-width:560px){.barra-fila{grid-template-columns:70px 1fr 64px}.cal-dia{min-height:50px}}
 .editor-libro{min-height:52vh;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.85;resize:vertical}
 .capitulo-btn{text-align:left;width:100%}
-@media(max-width:560px){.lector-frame{height:calc(100dvh - 220px);min-height:460px}.lector-texto{font-size:18px}.lector-bar{top:68px}nav.tabs{grid-template-columns:repeat(5,1fr);gap:5px}nav.tabs button{font-size:12px;padding:10px 2px}.logo{font-size:22px}}
+@media(max-width:560px){.lector-frame{height:calc(100dvh - 220px);min-height:460px}.lector-texto{font-size:18px}.lector-titulo{order:3;flex-basis:100%}.pdf-visor{max-height:calc(100dvh - 360px);min-height:380px}nav.tabs{grid-template-columns:repeat(5,1fr);gap:5px}nav.tabs button{font-size:12px;padding:10px 2px}.logo{font-size:22px}}
 </style>
 </head>
 <body>
@@ -769,8 +776,8 @@ function controlesLector(){
   }
   const estado=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
   estado.value=mine.status||'Leyendo';
-  const avance=el('input',{type:'range',min:0,max:100,step:1,value:mine.pct||0});
-  const avanceTxt=el('span',{textContent:(mine.pct||0)+'%'});
+  const avance=el('input',{id:'avanceLector',type:'range',min:0,max:100,step:1,value:mine.pct||0});
+  const avanceTxt=el('span',{id:'avanceLectorTxt',textContent:(mine.pct||0)+'%'});
   avance.oninput=()=>{avanceTxt.textContent=avance.value+'%'};
   avance.onchange=()=>{mine.pct=+avance.value;if(mine.pct>=100){mine.status='Leído';mine.done=mine.done||new Date().getFullYear()}else if(mine.status==='Leído'){mine.status='Leyendo';delete mine.done}save()};
   estado.onchange=()=>{mine.status=estado.value;if(estado.value==='Leído'){mine.pct=100;mine.done=mine.done||new Date().getFullYear()}else delete mine.done;save();render()};
@@ -802,6 +809,67 @@ function pintarTextoLector(contenedor,texto,nota){
     btn('Parte siguiente →',()=>{if(parte<total-1){parte++;pintar();window.scrollTo(0,0)}},'primario'));
   contenedor.replaceChildren(info,cuerpo,nav());
   pintar();
+}
+
+async function pintarPdfLector(contenedor,blob,b,token){
+  contenedor.replaceChildren(el('p',{textContent:'Abriendo tu PDF página por página…'}));
+  try{
+    const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+    const pdf=await pdfjs.getDocument({data:await blob.arrayBuffer()}).promise;
+    if(token!==lectorToken||lector!==b){pdf.destroy();return}
+    let pagina=Math.min(pdf.numPages,Math.max(1,b.paginaPdf||1)),zoom=1,tarea=null;
+    const visor=el('div',{className:'pdf-visor',role:'document','aria-label':'Páginas de '+b.title});
+    const lienzo=el('canvas',{});visor.append(lienzo);
+    const info=el('b',{textContent:''});
+    const controles=()=>el('div',{className:'pdf-controles'},
+      btn('← Anterior',()=>ir(pagina-1)),
+      el('span',{},'Página ',el('input',{className:'pdf-pagina',type:'number',min:1,max:pdf.numPages,inputmode:'numeric','aria-label':'Ir a la página'}),' de '+pdf.numPages),
+      btn('Siguiente →',()=>ir(pagina+1),'primario'),
+      btn('−',()=>{zoom=Math.max(.7,zoom-.15);pintar()},'pill'),
+      btn('+',()=>{zoom=Math.min(2.5,zoom+.15);pintar()},'pill'));
+    const arriba=controles(),abajo=controles();
+    // Los dos controles comparten página: se sincronizan en pintar().
+    contenedor.replaceChildren(
+      el('p',{style:'color:var(--suave)',textContent:'Tu PDF, aquí dentro de LiterIA. Avanza con Siguiente, desliza de lado o escribe el número de página.'}),
+      arriba,visor,info,abajo);
+    async function pintar(){
+      if(token!==lectorToken||lector!==b)return;
+      const page=await pdf.getPage(pagina);
+      if(token!==lectorToken||lector!==b)return;
+      const base=page.getViewport({scale:1});
+      const ancho=Math.max(280,visor.clientWidth-16);
+      const escala=(ancho/base.width)*zoom;
+      const vp=page.getViewport({scale:escala});
+      const dpr=Math.min(2,window.devicePixelRatio||1);
+      lienzo.width=Math.floor(vp.width*dpr);lienzo.height=Math.floor(vp.height*dpr);
+      lienzo.style.width=vp.width+'px';lienzo.style.height=vp.height+'px';
+      const ctx=lienzo.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(tarea){try{tarea.cancel()}catch(e){}}
+      tarea=page.render({canvasContext:ctx,viewport:vp});
+      try{await tarea.promise}catch(e){if(e?.name!=='RenderingCancelledException')throw e;return}
+      visor.scrollTop=0;visor.scrollLeft=0;
+      document.querySelectorAll('.pdf-pagina').forEach(x=>x.value=pagina);
+      info.textContent='Página '+pagina+' de '+pdf.numPages;
+      const mine=db.libros.find(x=>x.url===b.url);
+      if(mine){mine.paginaPdf=pagina;mine.pct=Math.round(pagina/pdf.numPages*100);
+        if(mine.pct>=100){mine.status='Leído';mine.done=mine.done||new Date().getFullYear()}
+        else if(mine.status==='Por leer')mine.status='Leyendo';
+        const av=$('#avanceLector'),avt=$('#avanceLectorTxt');
+        if(av)av.value=mine.pct;if(avt)avt.textContent=mine.pct+'%';save()}
+    }
+    function ir(n){const destino=Math.min(pdf.numPages,Math.max(1,Math.round(+n)||1));
+      if(destino===pagina){pintar();return}pagina=destino;pintar()}
+    document.querySelectorAll('.pdf-pagina').forEach(x=>x.onchange=()=>ir(x.value));
+    let tx=0,ty=0;
+    visor.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+    visor.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+      if(Math.abs(dx)>60&&Math.abs(dy)<60)ir(pagina+(dx<0?1:-1))},{passive:true});
+    await pintar();
+  }catch(e){
+    if(token!==lectorToken||lector!==b)return;
+    pintarVisorLector(contenedor,URL.createObjectURL(blob),b.title,'Tu PDF, aquí dentro de LiterIA. Tu avance y tus notas están abajo.');
+  }
 }
 function pintarVisorLector(contenedor,src,titulo,nota){
   const frame=el('iframe',{className:'lector-frame',src,title:'Lector interno: '+titulo,loading:'lazy',
@@ -899,7 +967,7 @@ async function cargarLector(contenedor){
       const blob=await blobDePdf(b);
       if(token!==lectorToken||lector!==b)return;
       if(!blob)throw 'sin-pdf';
-      pintarVisorLector(contenedor,URL.createObjectURL(blob),b.title,'Tu PDF, aquí dentro de LiterIA. Tu avance y tus notas están abajo.');
+      await pintarPdfLector(contenedor,blob,b,token);
       return;
     }
     if(info.fuente==='Wikisource'){
@@ -961,7 +1029,7 @@ function vistaLector(){
   const nodos=[
     el('div',{className:'lector-bar'},
       botonVolverInicio(),
-      el('div',{style:'flex:1;min-width:160px'},el('h2',{textContent:b.title}),
+      el('div',{className:'lector-titulo'},el('h2',{textContent:b.title}),
         el('small',{textContent:(b.author?b.author+' · ':'')+info.fuente+' · sin salir de LiterIA'})),
       btn('A−',()=>{lectorFuente=Math.max(16,lectorFuente-1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill'),
       btn('A+',()=>{lectorFuente=Math.min(24,lectorFuente+1);const t=$('.lector-texto');if(t)t.style.fontSize=lectorFuente+'px'},'pill')),
@@ -1337,7 +1405,10 @@ explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-widt
 biblioteca:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 14h34M7 36h34" stroke="#c7a15a"/><path d="M13 14v22M20 14v22M28 14l4 22M38 14v22"/><path d="M13 20h7M28.8 20l1.4 7" stroke="#dfa47e"/></svg>',
 escribir:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38c6-1 9-3 11-6L38 15a5 5 0 0 0-7-7L14 25c-3 2-5 5-6 11l2 2Z"/><path d="M29 12l7 7" stroke="#dfa47e"/><path d="M8 44h32" stroke="#c7a15a"/></svg>',
 perfil:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="16" r="8"/><path d="M8 42c3-9 9-13 16-13s13 4 16 13" stroke="#dfa47e"/></svg>'};
+function ajustarEncabezado(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--alto-encabezado',h.offsetHeight+'px')}
+window.addEventListener('resize',ajustarEncabezado);
 function render(){
+  ajustarEncabezado();
   const token=++renderToken;
   if(!user){landing();return}
   $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=false;
