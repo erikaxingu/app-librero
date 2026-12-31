@@ -140,7 +140,7 @@ const $=s=>document.querySelector(s);
 function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='className'||a==='textContent'||a==='value')e[a]=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e}
 const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
 const esc=s=>String(s??'');
-let user=null,acceso=null,view='inicio',source='Open Library',q='',results=[],msg='',turn=0,resenas=[],renderToken=0;
+let user=null,acceso=null,view='inicio',source='Open Library',q='',categoria='',results=[],msg='',turn=0,resenas=[],renderToken=0;
 let lector=null,lectorRegreso='explorar',lectorToken=0,lectorScroll=0,lectorFuente=19;
 let db={libros:[],meta:12,prefs:{},lectura:{dias:{},agenda:[]}};
 let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
@@ -310,20 +310,28 @@ const getText=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort()
 /* Fuentes abiertas conservadas del archivo original de Erika */
 const SRC={
 'Open Library':async(s,signal)=>(await get('https://openlibrary.org/search.json?limit=20&fields=key,title,author_name,cover_i,ia&q='+E((s||'literatura')+' language:spa ebook_access:public'),{timeout:8000,signal})).docs.slice(0,20).map(b=>({fuente:'Open Library',ia:b.ia?.[0]||'',olKey:b.key||'',url:b.ia?.[0]?'https://archive.org/details/'+E(b.ia[0]):'https://openlibrary.org'+b.key,title:b.title,author:b.author_name?.join(', ')||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''})),
-'Gutenberg':async(s,signal)=>(await get('https://gutendex.com/books/?languages=es'+(s?'&search='+E(s):''),{timeout:8000,signal})).results.slice(0,20).map(b=>({fuente:'Gutenberg',gutenbergId:b.id,formatos:b.formats||{},url:'https://www.gutenberg.org/ebooks/'+b.id,title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||''})),
+'Gutenberg':async(s,signal,cat)=>{
+  const temas={'Poesía':'poetry','Novela':'fiction','Cuento':'short stories','Historia':'history','Filosofía':'philosophy','Teatro':'drama'};
+  const filtro=cat&&temas[cat]?'&topic='+E(temas[cat]):(s?'&search='+E(s):'');
+  return (await get('https://gutendex.com/books/?languages=es'+filtro,{timeout:6000,signal})).results.slice(0,20).map(b=>({fuente:'Gutenberg',gutenbergId:b.id,formatos:b.formats||{},url:'https://www.gutenberg.org/ebooks/'+b.id,title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||''}));
+},
 'Wikisource':async(s,signal)=>(await get('https://es.wikisource.org/w/api.php?action=query&list=search&srlimit=20&format=json&origin=*&srsearch='+E(s||'poesía'),{timeout:8000,signal})).query.search.slice(0,20).map(b=>({fuente:'Wikisource',wikiTitle:b.title,url:'https://es.wikisource.org/wiki/'+E(b.title.replace(/ /g,'_')),title:b.title,author:'Wikisource',cover:''}))};
 let busquedaCtrl=null,busquedaError=false;
-async function search(){
+async function search(esRespaldo=false){
   if(busquedaCtrl)busquedaCtrl.abort();
   const ctrl=new AbortController();busquedaCtrl=ctrl;
   const n=++turn,fuente=source;
   busquedaError=false;msg='Buscando en '+fuente+'…';results=[];render();
   try{
-    const r=await SRC[fuente](q,ctrl.signal);
+    const r=await SRC[fuente](q,ctrl.signal,categoria);
     if(n!==turn)return;
-    results=r;msg=r.length?'':'Sin resultados. Prueba con otra palabra u otra fuente.';
+    if(!r.length&&fuente==='Gutenberg'&&!esRespaldo){source='Open Library';return search(true)}
+    results=r;
+    msg=r.length?(esRespaldo?'Gutenberg no respondió; te muestro resultados de Open Library.':'')
+      :'Sin resultados. Prueba con otra palabra u otra fuente.';
   }catch(e){
     if(n!==turn||e?.name==='AbortError')return;
+    if(fuente==='Gutenberg'&&!esRespaldo){source='Open Library';return search(true)}
     busquedaError=true;
     msg=e?.name==='TimeoutError'
       ?fuente+' tardó demasiado en responder. Revisa tu conexión o inténtalo otra vez.'
@@ -574,7 +582,7 @@ function bookCard(b){
     el('div',{className:'acts'},
       btn('Leer',()=>abrirLector(mine||b),'primario'),
       mine?btn((view==='biblioteca'||view==='inicio')?'Editar':'✓ Guardado',()=>editBook(mine))
-          :btn('+ Guardar',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
+          :btn('+ Guardar en mi estante',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
 }
 
 /* Lector interno: todo se lee dentro de LiterIA, sin redirigir a otra página */
@@ -623,13 +631,20 @@ function botonVolverInicio(){
   b.setAttribute('aria-label','Volver al inicio');
   return b;
 }
+function botonGuardarEstante(){
+  return btn('+ Guardar en mi estante',()=>{
+    if(db.libros.find(x=>x.url===lector.url))return;
+    const nuevo={...lector,status:'Leyendo',pct:0,note:''};
+    db.libros.push(nuevo);lector=nuevo;save();render();
+  },'primario');
+}
 function controlesLector(){
   const mine=db.libros.find(x=>x.url===lector.url);
   if(!mine){
     return el('section',{className:'card'},
       el('h3',{textContent:'Guárdalo para llevar tu avance'}),
       el('p',{textContent:'Al guardarlo podrás marcar tu avance y escribir tus notas sin salir del lector.'}),
-      btn('+ Guardar en mi estante',()=>{const nuevo={...lector,status:'Leyendo',pct:0,note:''};db.libros.push(nuevo);lector=nuevo;save();render()},'primario'));
+      botonGuardarEstante());
   }
   const estado=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
   estado.value=mine.status||'Leyendo';
@@ -674,13 +689,44 @@ function pintarVisorLector(contenedor,src,titulo){
     el('p',{style:'color:var(--suave)',textContent:'Visor de la fuente, aquí dentro de LiterIA. Tu avance y tus notas están abajo.'}),
     frame);
 }
-async function textoWikisource(titulo){
-  const api='https://es.wikisource.org/w/api.php?action=query&prop=extracts|links&explaintext=1&plnamespace=0&pllimit=max&format=json&origin=*&titles='+E(titulo);
-  const data=await get(api);
-  const page=Object.values(data.query?.pages||{})[0];
-  if(!page||page.missing!==undefined)throw 0;
-  const capitulos=(page.links||[]).map(l=>l.title).filter(t=>t.startsWith(titulo+'/'));
-  return{texto:page.extract||'',capitulos};
+function normalizarTituloWiki(t){
+  let x=String(t||'').trim();
+  try{x=decodeURIComponent(x)}catch(e){}
+  return x.replace(/^\/+/, '').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+}
+async function getConReintento(u,timeout=12000){
+  let ultimo;
+  for(let i=0;i<2;i++){try{return await get(u,{timeout})}catch(e){ultimo=e}}
+  throw ultimo;
+}
+async function textoWikisource(tituloCrudo){
+  const titulo=normalizarTituloWiki(tituloCrudo);
+  if(!titulo)throw 0;
+  const base='https://es.wikisource.org/w/api.php?format=json&formatversion=2&origin=*';
+  const data=await getConReintento(base+'&action=query&redirects=1&prop=extracts|links&explaintext=1&plnamespace=0&pllimit=max&titles='+E(titulo));
+  const page=(data.query?.pages||[])[0];
+  if(!page||page.missing)throw 0;
+  const tituloReal=page.title||titulo;
+  let texto=(page.extract||'').trim();
+  let capitulos=(page.links||[]).map(l=>l.title).filter(t=>t.startsWith(tituloReal+'/'));
+  // Muchas obras de Wikisource usan transclusión (<pages>) y el extracto llega vacío:
+  // se pide la página ya renderizada con action=parse y se lee aquí dentro.
+  if(parrafosDe(texto).length<3){
+    try{
+      const d2=await getConReintento(base+'&action=parse&redirects=1&prop=text|links&page='+E(tituloReal),15000);
+      const html=d2.parse?.text||'';
+      if(html){
+        const doc=new DOMParser().parseFromString(html,'text/html');
+        doc.querySelectorAll('script,style,table,.mw-editsection,.noprint,sup.reference,.ws-noexport').forEach(n=>n.remove());
+        const limpio=(doc.body?.innerText||doc.body?.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+        if(limpio.length>texto.length)texto=limpio;
+      }
+      if(!capitulos.length){
+        capitulos=(d2.parse?.links||[]).filter(l=>l.ns===0&&l.exists).map(l=>l.title).filter(t=>t.startsWith(tituloReal+'/'));
+      }
+    }catch(e){if(!texto&&!capitulos.length)throw e}
+  }
+  return{texto,capitulos,titulo:tituloReal};
 }
 async function textoGutenberg(id,formatos){
   let fmts=formatos;
@@ -732,15 +778,28 @@ async function cargarLector(contenedor){
       r=await textoWikisource(info.titulo);
       if(token!==lectorToken||lector!==b)return;
       if(r.capitulos.length&&parrafosDe(r.texto).length<8){
+        const abrirCapitulo=async c=>{
+          contenedor.replaceChildren(el('p',{textContent:'Abriendo el capítulo…'}));
+          try{
+            const cap=await textoWikisource(c);
+            if(lector!==b)return;
+            if(!parrafosDe(cap.texto).length)throw 'sin-texto';
+            pintarTextoLector(contenedor,cap.texto,'Wikisource · '+(cap.titulo||c));
+          }catch(e){
+            if(lector!==b)return;
+            contenedor.replaceChildren(el('section',{className:'card'},
+              el('h3',{textContent:'Este capítulo no se pudo abrir aquí todavía'}),
+              el('p',{textContent:'Wikisource no respondió. Inténtalo otra vez; seguirás dentro de LiterIA.'}),
+              el('div',{className:'acts'},btn('Reintentar',()=>abrirCapitulo(c),'primario'),botonVolverInicio())));
+          }
+        };
         const lista=el('div',{className:'card'},el('h3',{textContent:'Capítulos'}),
           el('p',{textContent:'Elige un capítulo y se abre aquí mismo.'}),
-          ...r.capitulos.map(c=>el('div',{className:'acts'},btn(c.slice(info.titulo.length+1),async()=>{
-            contenedor.replaceChildren(el('p',{textContent:'Abriendo el capítulo…'}));
-            try{const cap=await textoWikisource(c);if(lector===b)pintarTextoLector(contenedor,cap.texto,'Wikisource · '+c)}
-            catch(e){contenedor.replaceChildren(el('p',{textContent:'Este capítulo no respondió. Vuelve e intenta de nuevo.'}))}
-          }))));
+          ...r.capitulos.map(c=>el('div',{className:'acts'},
+            btn(c.startsWith(r.titulo+'/')?c.slice(r.titulo.length+1):c,()=>abrirCapitulo(c)))));
         contenedor.replaceChildren(lista);return;
       }
+      if(!parrafosDe(r.texto).length)throw 'sin-texto';
       pintarTextoLector(contenedor,r.texto,'Wikisource');return;
     }
     if(info.fuente==='Gutenberg')r=await textoGutenberg(info.id,info.formatos);
@@ -759,8 +818,11 @@ async function cargarLector(contenedor){
       el('h3',{textContent:'Este libro no se pudo abrir aquí todavía'}),
       el('p',{textContent:e==='sin-texto'
         ?'Esta edición no trae texto digital público en su fuente. Prueba con otra edición desde Explorar; todo seguirá dentro de LiterIA.'
-        :'La fuente no respondió. Vuelve e intenta de nuevo en un momento.'}),
-      botonVolverInicio()));
+        :'La fuente no respondió. Inténtalo otra vez en un momento; seguirás dentro de LiterIA.'}),
+      el('div',{className:'acts'},
+        btn('Reintentar',()=>cargarLector(contenedor),'primario'),
+        ...(db.libros.find(x=>x.url===b.url)?[]:[botonGuardarEstante()]),
+        botonVolverInicio())));
   }
 }
 function vistaLector(){
@@ -873,9 +935,9 @@ function vistaInicio(){
 function vistaExplorar(){
   const i=el('input',{type:'search',value:q,placeholder:'Título, autor o tema'});
   return [el('h2',{textContent:'Explorar'}),
-    el('form',{onsubmit:e=>{e.preventDefault();q=i.value.trim();search()}},i),
-    el('div',{className:'acts'},...Object.keys(SRC).map(s=>btn(s,()=>{source=s;search()},s===source?'on pill':'pill'))),
-    el('div',{className:'acts'},...['Poesía','Novela','Cuento','Historia','Filosofía','Teatro'].map(c=>btn(c,()=>{q=c;search()},'pill'))),
+    el('form',{onsubmit:e=>{e.preventDefault();q=i.value.trim();if(q!==categoria)categoria='';search()}},i),
+    el('div',{className:'acts'},...Object.keys(SRC).map(s=>{const b=btn(s,()=>{source=s;search()},s===source?'on pill':'pill');b.setAttribute('aria-pressed',s===source?'true':'false');return b})),
+    el('div',{className:'acts'},...['Poesía','Novela','Cuento','Historia','Filosofía','Teatro'].map(c=>{const b=btn(c,()=>{categoria=c;q=c;search()},c===categoria?'on pill':'pill');b.setAttribute('aria-pressed',c===categoria?'true':'false');return b})),
     el('p',{textContent:msg}),
     ...(busquedaError?[el('div',{className:'acts'},btn('Reintentar',()=>search(),'primario'))]:[]),
     ...results.map(bookCard)];
@@ -1036,7 +1098,7 @@ function abrirAsistente(){
       btn('Copiar mensaje',async()=>{try{await navigator.clipboard.writeText(texto.value);alert('Mensaje copiado ✓')}catch(e){texto.select()}}),
       el('a',{className:'btn primario',href:'https://wa.me/?text='+E(texto.value),target:'_blank',rel:'noopener',textContent:'Enviar por WhatsApp',onclick:e=>{e.currentTarget.href='https://wa.me/?text='+E(texto.value)}})),
     el('h3',{textContent:'Preguntas frecuentes'}),
-    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar” y aparecerá en Mi estante.'})),
+    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar en mi estante” y aparecerá en Mi estante.'})),
     el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Aquí mismo, dentro de LiterIA. Al tocar Leer se abre el lector interno con tu avance y tus notas, sin redirigirte a otra página.'})),
     el('details',{},el('summary',{textContent:'¿Mi estante se guarda solo?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
     el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
