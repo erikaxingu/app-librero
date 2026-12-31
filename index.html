@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="es-MX" data-tema="biblioteca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Librero · Tu biblioteca de lectura · AppIA</title>
+<meta name="description" content="Mi Librero: descubre libros de acceso abierto, organiza tu biblioteca y cumple tu meta de lectura. Hecha para lectoras.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mi Librero · AppIA">
+<meta property="og:description" content="Tu próximo clásico está a un toque. Descubre, guarda y lee a tu ritmo.">
+<meta property="og:image" content="og-librero.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og-librero.jpg">
+<meta name="theme-color" content="#1f5c4a">
+<link rel="icon" type="image/png" href="icono-64.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>try{var t=localStorage.getItem('librero_tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<style>
+*{box-sizing:border-box}
+:root{--fondo:#faf6ef;--fondo2:#f3ead9;--superficie:#fffdf8;--tinta:#2f2a24;--suave:#75695a;--verde:#1f5c4a;--verde2:#2e7d64;--dorado:#c9a24b;--rosa:#e58aa5;--borde:#e3d9c8;--boton:#1f5c4a;--boton-tinta:#fff;--acento:#c9a24b}
+html[data-tema="rosa"]{--fondo:#fdf3f2;--fondo2:#f9e4e0;--superficie:#fffafa;--tinta:#40262e;--suave:#8a5f6b;--verde:#8a3b54;--verde2:#a34a67;--dorado:#c9a24b;--rosa:#e58aa5;--borde:#eed3d3;--boton:#a34a67;--acento:#e58aa5}
+html[data-tema="noche"]{--fondo:#14201c;--fondo2:#0d1714;--superficie:#1d2f29;--tinta:#f3ead9;--suave:#b9c4b8;--verde:#9fd3ba;--verde2:#7fbfa3;--dorado:#d9b96a;--rosa:#eda9be;--borde:#335046;--boton:#c9a24b;--boton-tinta:#241c08;--acento:#d9b96a}
+body{margin:0;background:linear-gradient(180deg,var(--fondo),var(--fondo2));color:var(--tinta);font:16px/1.55 system-ui,-apple-system,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--verde);line-height:1.2}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fondo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:2px solid var(--dorado);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
+.hbar{max-width:880px;margin:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo{font:700 26px Georgia,serif;color:var(--verde);margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo svg{width:34px;height:34px}
+main,footer{max-width:880px;margin:auto;padding:14px}
+footer{text-align:center;color:var(--suave);font-size:14px;padding-bottom:110px}
+button,input,select,textarea,.btn{font:inherit;font-size:16px;color:inherit;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:10px 14px;text-decoration:none;max-width:100%;min-width:0}
+input,select,textarea{width:100%;display:block}
+button,.btn{cursor:pointer;display:inline-block;text-align:center}
+.on,.primario{background:var(--boton);color:var(--boton-tinta);border-color:var(--boton);font-weight:700}
+.pill{border-radius:999px;padding:8px 14px;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+label{display:block;margin:10px 0;font-weight:600}
+label input,label select,label textarea{margin-top:5px;font-weight:400}
+.card{background:var(--superficie);border:1px solid var(--borde);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 6px 22px rgba(60,45,20,.07)}
+.hero{text-align:center;padding:34px 18px}
+.hero h1{font-size:clamp(32px,7vw,52px);margin:8px 0}
+.hero p{font-size:18px;color:var(--suave);max-width:560px;margin:10px auto}
+.eyebrow{letter-spacing:.18em;font-size:12px;font-weight:800;color:var(--dorado);text-transform:uppercase}
+.precio{font:700 44px Georgia,serif;color:var(--verde)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.fcard{background:var(--superficie);border:1px solid var(--borde);border-radius:20px;overflow:hidden}
+.fcard .arte{height:150px}
+.fcard .arte svg{width:100%;height:100%;display:block}
+.fcard div:last-child{padding:14px}
+.fcard h3{margin:0 0 4px}
+.fcard p{margin:0;color:var(--suave)}
+nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+nav.tabs button{padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}
+nav.tabs svg{width:26px;height:26px}
+.book{display:flex;gap:14px;background:var(--superficie);border:1px solid var(--borde);border-radius:18px;padding:14px;margin:12px 0}
+.book>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.cover{width:70px;height:104px;flex:none;border-radius:8px;background:linear-gradient(160deg,var(--verde2),var(--verde));color:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:3px 3px 0 var(--dorado)}
+.cover svg{width:34px;height:34px}
+.cover img{width:100%;height:100%;object-fit:cover}
+progress{width:100%;accent-color:var(--verde);height:14px}
+dialog{width:min(560px,94vw);max-height:92vh;overflow:auto;border:0;border-radius:22px;background:var(--fondo);color:var(--tinta);padding:22px}
+dialog::backdrop{background:rgba(20,32,28,.55)}
+.legal{font-size:17px;line-height:1.68}
+.legal h2{font-size:24px}
+.legal h3{font-size:19px;margin:20px 0 4px}
+.estrellas{font-size:34px;letter-spacing:4px}
+.estrellas button{background:none;border:0;padding:2px;color:var(--dorado);font-size:34px}
+.aviso{background:color-mix(in srgb,var(--dorado) 16%,var(--superficie));border:1px solid var(--dorado);border-radius:16px;padding:14px;margin:12px 0}
+#guardado{text-align:right;color:var(--suave);font-size:14px;min-height:20px}
+.avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--dorado);background:var(--fondo2);display:grid;place-items:center;font:700 28px Georgia,serif;color:var(--verde)}
+#asistenteBtn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:16px;z-index:40;width:78px;height:78px;border-radius:50%;background:var(--superficie);border:2px solid var(--dorado);box-shadow:0 10px 26px rgba(0,0,0,.22);padding:4px;touch-action:none}
+#asistenteBtn svg{width:100%;height:100%}
+.cerrarX{position:sticky;top:0;float:right;width:54px;height:54px;border-radius:50%;background:var(--rosa);color:#40262e;font-size:24px;font-weight:800;border:0;z-index:2}
+.tema-op{display:flex;gap:12px;align-items:center;width:100%;margin:8px 0;text-align:left}
+.muestra{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid var(--borde)}
+details{margin:10px 0;background:var(--superficie);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}
+summary{font-weight:700;cursor:pointer}
+@media(max-width:560px){nav.tabs{grid-template-columns:repeat(4,1fr)}nav.tabs button{font-size:13px}.logo{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div class="hbar">
+<div class="logo"><span id="logoSvg"></span>Mi Librero</div>
+<button class="pill" id="temaBtn" type="button">Tema</button>
+<button class="pill" id="diaNocheBtn" type="button">🌙 Noche</button>
+<button class="pill" id="salirBtn" type="button" hidden>Cerrar sesión</button>
+</div></header>
+<main id="m"></main>
+<footer id="pie"></footer>
+<dialog id="d"></dialog>
+<button id="asistenteBtn" type="button" aria-label="Abrir asistente de Mi Librero" hidden></button>
+<script>
+const SUPABASE_URL='https://zyqpdvktmkwxwnrlsdkz.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5cXBkdmt0bWt3eHducmxzZGt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NjA0NjUsImV4cCI6MjExNDEzNjQ2NX0._-sVyBGjlvqU6nRmJ3WfM2HBz_nOYRuxMIZDTVCb2Ss';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SOPORTE='https://wa.me/529995379406?text='+encodeURIComponent('Hola, necesito soporte con Mi Librero');
+const PAGO_MENSUAL=''; // Enlace Mercado Pago $79 MXN/mes: pendiente de Erika
+const PAGO_ANUAL='';   // Enlace Mercado Pago $699 MXN/año: pendiente de Erika
+const $=s=>document.querySelector(s);
+function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='className')e.className=v;else if(a.startsWith('on'))e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e}
+const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
+const esc=s=>String(s??'');
+let user=null,acceso=null,view='explorar',source='Open Library',q='',results=[],msg='',turn=0,resenas=[];
+let db={libros:[],meta:12,prefs:{}};
+let sincronizadoEn=0,pendiente=false,subiendo=false,reintento=null,espera=5000;
+const valid=o=>o&&Array.isArray(o.libros)&&o.libros.every(b=>/^https:\/\//.test(b.url));
+const cacheKey=()=>user?'librero_cartera_'+user.id:'librero_v1';
+function guardarLocal(){try{localStorage.setItem(cacheKey(),JSON.stringify({...db,_sync:sincronizadoEn,_pendiente:pendiente}))}catch(e){}}
+function estadoGuardado(t){const g=$('#guardado');if(g)g.textContent=t}
+async function subirNube(){
+  if(!user||subiendo)return;
+  if(!navigator.onLine){pendiente=true;guardarLocal();estadoGuardado('Sin conexión · tus cambios están guardados en este teléfono y se subirán al volver internet');return}
+  subiendo=true;estadoGuardado('Guardando…');
+  const ahora=Date.now();
+  const{error}=await sb.from('librero_backups').upsert({user_id:user.id,data:db,updated_at:new Date(ahora).toISOString()});
+  subiendo=false;
+  if(error){pendiente=true;guardarLocal();estadoGuardado('Sin conexión · tus cambios están guardados en este teléfono y se subirán al volver internet');
+    clearTimeout(reintento);reintento=setTimeout(subirNube,espera);espera=Math.min(30000,espera*2);return}
+  sincronizadoEn=ahora;pendiente=false;espera=5000;guardarLocal();
+  estadoGuardado('Guardado en la nube ✓ · '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}));
+}
+let debounce=null;
+function save(){pendiente=true;guardarLocal();clearTimeout(debounce);debounce=setTimeout(subirNube,800)}
+window.addEventListener('online',()=>{if(pendiente)subirNube()});
+async function bajarNube(){
+  let local=null;
+  try{const r=localStorage.getItem(cacheKey());if(r)local=JSON.parse(r)}catch(e){}
+  const{data}=await sb.from('librero_backups').select('data,updated_at').eq('user_id',user.id).maybeSingle();
+  const nube=data&&valid(data.data)?data.data:null;
+  const tNube=data?Date.parse(data.updated_at)||0:0;
+  if(local&&valid(local)&&(local._pendiente||(local._sync||0)>tNube)){db=local;sincronizadoEn=local._sync||0;pendiente=true;await subirNube()}
+  else if(nube){db=nube;sincronizadoEn=tNube;pendiente=false;guardarLocal()}
+  else if(local&&valid(local)){db=local;pendiente=true;await subirNube()}
+  if(!db.prefs)db.prefs={};
+  if(db.prefs.tema)aplicarTema(db.prefs.tema,false);
+}
+const E=encodeURIComponent;
+const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+/* Fuentes abiertas conservadas del archivo original de Erika */
+const SRC={
+'Open Library':async s=>(await get('https://openlibrary.org/search.json?limit=30&fields=key,title,author_name,cover_i,ia&q='+E((s||'literatura')+' language:spa ebook_access:public'))).docs.map(b=>({url:b.ia?.[0]?'https://archive.org/details/'+E(b.ia[0]):'https://openlibrary.org'+b.key,title:b.title,author:b.author_name?.join(', ')||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''})),
+'Gutenberg':async s=>(await get('https://gutendex.com/books/?languages=es'+(s?'&search='+E(s):''))).results.map(b=>({url:'https://www.gutenberg.org/ebooks/'+b.id,title:b.title,author:b.authors.map(a=>a.name).join(', '),cover:b.formats['image/jpeg']||''})),
+'Wikisource':async s=>(await get('https://es.wikisource.org/w/api.php?action=query&list=search&srlimit=30&format=json&origin=*&srsearch='+E(s||'poesía'))).query.search.map(b=>({url:'https://es.wikisource.org/wiki/'+E(b.title.replace(/ /g,'_')),title:b.title,author:'Wikisource',cover:''}))};
+async function search(){const n=++turn;msg='Buscando…';results=[];render();try{const r=await SRC[source](q);if(n!==turn)return;results=r;msg=r.length?'':'Sin resultados. Prueba con otra palabra u otra fuente.'}catch(e){if(n!==turn)return;msg='Esta fuente no respondió. Intenta de nuevo o elige otra.'}render()}
+const svgLibro='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 10c-4-3.4-9-4.6-15-4v30c6-.6 11 .6 15 4 4-3.4 9-4.6 15-4V6c-6-.6-11 .6-15 4Z"/><path d="M24 10v30" stroke="#c9a24b"/><path d="M14 14c2.4-.2 4.6.2 6.5 1.2M14 20c2.4-.2 4.6.2 6.5 1.2M27.5 15.2C29.4 14.2 31.6 13.8 34 14" stroke="#e58aa5"/></svg>';
+const buhita='<svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="26" ry="30" fill="#1f5c4a"/><ellipse cx="50" cy="66" rx="16" ry="19" fill="#faf6ef"/><path d="M30 34l-6-12 14 6M70 34l6-12-14 6" fill="#1f5c4a"/><circle cx="41" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="59" cy="44" r="10" fill="#fff" stroke="#c9a24b" stroke-width="3"/><circle cx="41" cy="44" r="3.4" fill="#2f2a24"/><circle cx="59" cy="44" r="3.4" fill="#2f2a24"/><path d="M46 53l4 5 4-5Z" fill="#e58aa5"/><circle cx="33" cy="54" r="4" fill="#e58aa5" opacity=".65"/><circle cx="67" cy="54" r="4" fill="#e58aa5" opacity=".65"/><path d="M28 74c7-3 14-3 22 2 8-5 15-5 22-2v14c-7-3-14-3-22 2-8-5-15-5-22-2Z" fill="#c9a24b"/><path d="M50 76v14" stroke="#8a6d24" stroke-width="2"/><path d="M40 90h7M53 90h7" stroke="#e58aa5" stroke-width="4" stroke-linecap="round"/></svg>';
+function arte(tipo){
+  const c={fondo:'#f3ead9',verde:'#1f5c4a',verde2:'#2e7d64',dorado:'#c9a24b',rosa:'#e58aa5',crema:'#fffdf8'};
+  const base=`<rect width="320" height="150" fill="${c.fondo}"/><path d="M0 118q80-26 160 0t160 0v32H0Z" fill="${c.verde2}" opacity=".35"/>`;
+  const libros=[0,1,2,3].map(i=>`<rect x="${86+i*38}" y="${44+(i%2)*8}" width="30" height="${74-(i%2)*8}" rx="4" fill="${[c.verde,c.rosa,c.dorado,c.verde2][i]}"/><rect x="${92+i*38}" y="${56+(i%2)*8}" width="18" height="4" fill="${c.crema}"/>`).join('');
+  const escenas={
+    explorar:base+libros+`<circle cx="252" cy="52" r="20" fill="none" stroke="${c.verde}" stroke-width="6"/><path d="M266 66l22 22" stroke="${c.verde}" stroke-width="8" stroke-linecap="round"/>`,
+    biblioteca:base+`<rect x="70" y="34" width="180" height="10" fill="${c.dorado}"/><rect x="70" y="112" width="180" height="10" fill="${c.dorado}"/>`+libros,
+    meta:base+`<circle cx="160" cy="72" r="44" fill="none" stroke="${c.verde}" stroke-width="7"/><circle cx="160" cy="72" r="27" fill="none" stroke="${c.rosa}" stroke-width="7"/><circle cx="160" cy="72" r="10" fill="${c.dorado}"/><path d="M196 36l34-20M230 16l-4 16M230 16l-16 3" stroke="${c.verde}" stroke-width="5" stroke-linecap="round"/>`,
+    notas:base+`<rect x="104" y="26" width="112" height="104" rx="8" fill="${c.crema}" stroke="${c.borde||'#e3d9c8'}"/><path d="M124 52h72M124 72h72M124 92h46" stroke="${c.verde2}" stroke-width="5" stroke-linecap="round"/><path d="M196 104l34-34 14 14-34 34-18 4Z" fill="${c.rosa}"/>`,
+    nube:base+`<path d="M96 104a34 34 0 1 1 10-66 42 42 0 0 1 80 8 30 30 0 1 1-6 58Z" fill="${c.crema}" stroke="${c.verde2}" stroke-width="4"/><path d="M160 108V66M142 84l18-18 18 18" stroke="${c.rosa}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    fuentes:base+`<circle cx="96" cy="72" r="38" fill="${c.verde}"/><circle cx="160" cy="52" r="38" fill="${c.rosa}"/><circle cx="224" cy="72" r="38" fill="${c.dorado}"/><path d="M82 72h28M146 52h28M210 72h28" stroke="${c.crema}" stroke-width="6" stroke-linecap="round"/>`};
+  return '<svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+(escenas[tipo]||base)+'</svg>';
+}
+function aplicarTema(t,guardar=true){
+  document.documentElement.dataset.tema=t;
+  try{localStorage.setItem('librero_tema',t)}catch(e){}
+  $('#diaNocheBtn').textContent=t==='noche'?'☀️ Día':'🌙 Noche';
+  if(guardar&&user){db.prefs.tema=t;save()}
+}
+$('#temaBtn').onclick=()=>{
+  const ops=[['biblioteca','Biblioteca','linear-gradient(135deg,#faf6ef,#1f5c4a)'],['rosa','Rosa lectura','linear-gradient(135deg,#fdf3f2,#e58aa5)'],['noche','Noche de lectura','linear-gradient(135deg,#14201c,#c9a24b)']];
+  $('#d').replaceChildren(el('h2',{textContent:'Tema'}),...ops.map(([k,n,g])=>{const b=btn('',()=>{aplicarTema(k);$('#d').close()},'tema-op');b.append(el('span',{className:'muestra',style:'background:'+g}),el('span',{textContent:n+(document.documentElement.dataset.tema===k?' ✓':'')}));return b}),btn('Cerrar',()=>$('#d').close()));
+  $('#d').showModal();
+};
+$('#diaNocheBtn').onclick=()=>aplicarTema(document.documentElement.dataset.tema==='noche'?'biblioteca':'noche');
+aplicarTema(document.documentElement.dataset.tema||'biblioteca',false);
+$('#logoSvg').innerHTML=svgLibro;
+$('#asistenteBtn').innerHTML=buhita;
+function legal(tipo){
+  const c=$('#d');c.className='legal';
+  const soporte=el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'});
+  const cerrar=btn('Cerrar',()=>c.close(),'primario');
+  const h=(t)=>el('h3',{textContent:t}),p=(t)=>el('p',{textContent:t});
+  if(tipo==='privacidad'){
+    c.replaceChildren(el('h2',{textContent:'Aviso de Privacidad de Mi Librero'}),
+    p('Responsable: AppIA.'),
+    h('Datos que tratamos'),p('Tu correo, tu contraseña cifrada por el proveedor de autenticación, tu nombre y foto de perfil si los agregas, y la información que tú captures: libros guardados, estado de lectura, avance, notas, meta anual, tema y tu reseña si decides escribirla. Los pagos los procesa Mercado Pago; no guardamos datos de tu tarjeta.'),
+    h('Los libros y las fuentes abiertas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. Al tocar Leer sales de Mi Librero hacia el sitio original de cada fuente, que puede tratar tus datos conforme a su propio aviso. La disponibilidad y los derechos de cada libro dependen de cada fuente y de tu país.'),
+    h('Para qué usamos tus datos'),p('Para darte acceso, activar tu suscripción, respaldar tu biblioteca en la nube y sincronizarla entre tus dispositivos, mostrar tu reseña solo si autorizas publicarla y atender soporte.'),
+    h('No vendemos tus datos'),p('No vendemos tu información. Usamos solo los proveedores necesarios para operar Mi Librero: alojamiento, autenticación y respaldo en la nube, y Mercado Pago para los pagos.'),
+    h('Tu información es tuya'),p('Puedes descargar tu biblioteca y tus datos en JSON cuando quieras desde tu Perfil. No nos quedamos con tu información.'),
+    h('Tus derechos'),p('Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición, revocar tu consentimiento y pedir la eliminación de tu cuenta y tus datos desde el botón Soporte. Te recomendamos descargar tu información antes de pedir la eliminación.'),
+    h('Cambios'),p('Si este aviso cambia, lo publicaremos dentro de Mi Librero.'),
+    el('div',{className:'acts'},soporte,cerrar));
+  }else{
+    c.replaceChildren(el('h2',{textContent:'Términos y Condiciones de Mi Librero'}),
+    p('Responsable: AppIA. Al crear tu cuenta aceptas estos Términos y el Aviso de Privacidad.'),
+    h('Qué es Mi Librero'),p('Mi Librero es un organizador de lectura para mujeres: te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca, anotar tu avance y tus notas, y cumplir tu meta de lectura.'),
+    h('Precio y suscripción'),p('La suscripción cuesta $79 MXN al mes o $699 MXN al año. El pago es por la app y se realiza con Mercado Pago. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte. Dentro de la app te avisamos antes de que venza tu periodo.'),
+    h('Los libros son de fuentes externas gratuitas'),p('Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. El precio es por la app, no por los libros. La disponibilidad y los derechos de cada obra dependen de cada fuente y de tu país; AppIA no garantiza que un libro siga disponible ni que sea de dominio público en tu país.'),
+    h('Cancelación'),p('No hacemos cargos automáticos: tú decides si renuevas. Si no renuevas, tu acceso termina al final del periodo pagado y puedes descargar tu información desde tu Perfil.'),
+    h('Uso de tu cuenta'),p('Tu cuenta es personal. Eres responsable de la información que captures y de los mensajes que envíes desde la app. No uses Mi Librero para spam ni para actividades ilícitas.'),
+    h('Tu contenido y propiedad intelectual'),p('Tu biblioteca, tus notas y tu reseña son tuyos. El nombre Mi Librero, su diseño y sus textos pertenecen a AppIA; puedes usarlos mientras tu suscripción esté vigente.'),
+    h('Responsabilidades'),p('Mi Librero organiza tu lectura; no es una librería ni vende libros. AppIA no es parte de tu relación con las fuentes externas.'),
+    h('Cambios y ley aplicable'),p('Podemos actualizar estos términos y lo avisaremos dentro de la app. Se rigen por las leyes de México. Para cualquier duda, escríbenos desde el botón Soporte.'),
+    el('div',{className:'acts'},soporte,cerrar));
+  }
+  c.showModal();
+}
+function pie(){
+  $('#pie').replaceChildren(
+    el('p',{textContent:'Los libros provienen de Project Gutenberg, Open Library y Wikisource, servicios ajenos a AppIA. La disponibilidad y los derechos dependen de cada fuente y de tu país.'}),
+    el('div',{className:'acts',style:'justify-content:center'},
+      btn('Aviso de Privacidad',()=>legal('privacidad'),'pill'),
+      btn('Términos',()=>legal('terminos'),'pill'),
+      el('a',{className:'btn pill',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'Soporte'})),
+    el('p',{textContent:'Creado por AppIA - 2026 © Todos los derechos reservados.'}));
+}
+async function cargarResenas(){
+  const{data}=await sb.from('librero_resenas').select('estrellas,texto,alias_publico').eq('autoriza_publicar',true).order('actualizada_en',{ascending:false}).limit(12);
+  resenas=data||[];
+}
+function seccionResenas(){
+  const conTexto=resenas.filter(r=>r.texto);
+  const prom=resenas.length?(resenas.reduce((a,r)=>a+r.estrellas,0)/resenas.length).toFixed(1):null;
+  return el('section',{className:'card'},el('p',{className:'eyebrow',textContent:'Reseñas'}),
+    el('h2',{textContent:'Lo que cuentan las lectoras'}),
+    prom?el('p',{textContent:'★ '+prom+' de 5 · '+resenas.length+(resenas.length===1?' reseña':' reseñas')}):el('p',{textContent:'Aún no hay reseñas publicadas. Sé la primera en contar tu experiencia.'}),
+    ...conTexto.map(r=>el('div',{className:'card'},el('p',{textContent:'★★★★★'.slice(0,r.estrellas)+' · '+(r.alias_publico||'Una lectora')}),el('p',{textContent:r.texto}))));
+}
+function tarjetaFuncion(tipo,titulo,texto){
+  const a=el('div',{className:'arte'});a.innerHTML=arte(tipo);
+  return el('div',{className:'fcard'},a,el('div',{},el('h3',{textContent:titulo}),el('p',{textContent:texto})));
+}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+function instalar(){
+  if(deferredInstall){deferredInstall.prompt();return}
+  const ios=/iphone|ipad/i.test(navigator.userAgent);
+  $('#d').className='';
+  $('#d').replaceChildren(el('h2',{textContent:'Lleva Mi Librero contigo'}),
+    el('p',{textContent:ios?'En Safari toca Compartir y luego “Agregar a pantalla de inicio”.':'En el menú de tu navegador toca “Agregar a pantalla principal” o “Instalar app”.'}),
+    btn('Cerrar',()=>$('#d').close(),'primario'));
+  $('#d').showModal();
+}
+function landing(){
+  $('#salirBtn').hidden=true;$('#asistenteBtn').hidden=true;
+  const m=$('#m');
+  m.replaceChildren(
+    el('section',{className:'card hero'},
+      el('p',{className:'eyebrow',textContent:'Hecha para lectoras'}),
+      el('h1',{textContent:'Tu próximo clásico está a un toque.'}),
+      el('p',{textContent:'Mi Librero te ayuda a descubrir libros de acceso abierto, organizar tu biblioteca y cumplir tu meta de lectura.'}),
+      el('div',{className:'acts',style:'justify-content:center'},
+        btn('Crear mi cuenta',()=>authForm('signup'),'primario'),
+        btn('Ya tengo cuenta',()=>authForm('login')),
+        btn('Agregar a mi inicio',instalar))),
+    el('h2',{textContent:'Todo tu hábito lector, en un solo lugar'}),
+    el('div',{className:'grid'},
+      tarjetaFuncion('explorar','Explorar','Busca por título, autor o tema en catálogos abiertos.'),
+      tarjetaFuncion('fuentes','Tres fuentes abiertas','Project Gutenberg, Open Library y Wikisource.'),
+      tarjetaFuncion('biblioteca','Mi biblioteca','Por leer, leyendo y leídos, con tu avance.'),
+      tarjetaFuncion('meta','Meta de lectura','Tu meta del año y cuánto llevas.'),
+      tarjetaFuncion('notas','Mis notas','Lo que te dejó cada libro, guardado.'),
+      tarjetaFuncion('nube','Respaldo en la nube','Tu biblioteca en tu cuenta, en tu teléfono.')),
+    el('section',{className:'card',style:'text-align:center'},
+      el('p',{className:'eyebrow',textContent:'Precio'}),
+      el('div',{className:'grid'},
+        el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$79'}),el('p',{textContent:'MXN al mes'}),
+          PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario')),
+        el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$699'}),el('p',{textContent:'MXN al año · ahorras $249'}),
+          PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'}):btn('Crear mi cuenta',()=>authForm('signup'),'primario'))),
+      el('p',{textContent:'El precio es por la app; los libros provienen de fuentes externas gratuitas. Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
+    el('section',{className:'card'},
+      el('p',{className:'eyebrow',textContent:'Tu información es tuya'}),
+      el('h2',{textContent:'No nos quedamos con tu información'}),
+      el('p',{textContent:'Descárgala cuando quieras en JSON: tu biblioteca, tu avance, tus notas y tu meta. Sin candados.'})),
+    seccionResenas(),
+    el('section',{className:'card'},
+      el('p',{className:'eyebrow',textContent:'Preguntas frecuentes'}),
+      el('details',{},el('summary',{textContent:'¿Los libros cuestan?'}),el('p',{textContent:'No. Los libros provienen de fuentes externas gratuitas de acceso abierto. El precio de Mi Librero es por la app que los descubre y organiza tu biblioteca.'})),
+      el('details',{},el('summary',{textContent:'¿Cómo se activa mi acceso?'}),el('p',{textContent:'Crea tu cuenta y paga con el mismo correo: tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'})),
+      el('details',{},el('summary',{textContent:'¿Puedo descargar mi información?'}),el('p',{textContent:'Sí, cuando quieras desde tu Perfil, en JSON.'})),
+      el('details',{},el('summary',{textContent:'¿Necesito internet para leer?'}),el('p',{textContent:'Para explorar y leer sí: cada libro se abre en su sitio original.'}))),
+    el('section',{className:'card',style:'text-align:center'},
+      el('p',{className:'eyebrow',textContent:'Soporte'}),
+      el('h2',{textContent:'Estamos para ayudarte, lectora'}),
+      el('p',{textContent:'¿Pagaste con otro correo y no se activó tu acceso? ¿Dudas con tu cuenta o tu biblioteca? Escríbenos.'}),
+      el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'})));
+  pie();
+}
+function errorEs(e){
+  const t=String(e?.message||'');
+  if(/already registered|already exists/i.test(t))return 'Ese correo ya tiene cuenta. Inicia sesión.';
+  if(/invalid login/i.test(t))return 'Correo o contraseña incorrectos.';
+  if(/password/i.test(t))return 'La contraseña debe tener al menos 6 caracteres.';
+  if(/rate limit/i.test(t))return 'Demasiados intentos. Espera un momento.';
+  return 'Algo salió mal. Intenta de nuevo o escríbenos a soporte.';
+}
+function authForm(modo){
+  const esRegistro=modo==='signup';
+  const nombre=el('input',{type:'text',autocomplete:'name',placeholder:'Tu nombre'});
+  const correo=el('input',{type:'email',autocomplete:'email',required:'',placeholder:'tu@correo.com'});
+  const clave=el('input',{type:'password',autocomplete:esRegistro?'new-password':'current-password',required:'',placeholder:'Contraseña'});
+  const check=el('input',{type:'checkbox',style:'width:auto;display:inline-block'});
+  const aviso=el('p',{role:'alert'});
+  const form=el('form',{onsubmit:async e=>{
+    e.preventDefault();
+    if(esRegistro&&!check.checked){aviso.textContent='Marca la casilla para aceptar los Términos y Condiciones y el Aviso de Privacidad.';return}
+    aviso.textContent='Un momento…';
+    try{
+      if(esRegistro){
+        const{data,error}=await sb.auth.signUp({email:correo.value.trim(),password:clave.value,options:{data:{nombre:nombre.value.trim()}}});
+        if(error)throw error;
+        if(!data.session){aviso.textContent='Cuenta creada. Ahora inicia sesión.';return}
+      }else{
+        const{error}=await sb.auth.signInWithPassword({email:correo.value.trim(),password:clave.value});
+        if(error)throw error;
+      }
+      await iniciar();
+    }catch(err){aviso.textContent=errorEs(err)}
+  }});
+  const filaCheck=el('label',{style:'font-weight:400'},check,' Acepto los ',
+    btn('Términos y Condiciones',e=>{e.preventDefault();legal('terminos')}),
+    ' y el ',btn('Aviso de Privacidad',e=>{e.preventDefault();legal('privacidad')}));
+  form.append(el('h2',{textContent:esRegistro?'Crear cuenta':'Iniciar sesión'}),
+    ...(esRegistro?[el('label',{},'Tu nombre',nombre)]:[]),
+    el('label',{},'Correo',correo),el('label',{},'Contraseña',clave),
+    ...(esRegistro?[filaCheck]:[]),aviso,
+    el('div',{className:'acts'},el('button',{type:'submit',className:'primario',textContent:esRegistro?'Crear mi cuenta':'Entrar'}),
+      btn(esRegistro?'Ya tengo cuenta':'¿No tienes cuenta? Regístrate',()=>authForm(esRegistro?'login':'signup'))),
+    ...(esRegistro?[]:[btn('Olvidé mi contraseña',async()=>{
+      if(!correo.value.trim()){aviso.textContent='Escribe tu correo y toca de nuevo.';return}
+      const{error}=await sb.auth.resetPasswordForEmail(correo.value.trim());
+      aviso.textContent=error?errorEs(error):'Te enviamos un correo para restablecer tu contraseña.';
+    })]),
+    el('div',{className:'acts'},btn('Aviso de Privacidad',()=>legal('privacidad'),'pill'),btn('Términos',()=>legal('terminos'),'pill')));
+  $('#salirBtn').hidden=true;$('#asistenteBtn').hidden=true;
+  $('#m').replaceChildren(el('section',{className:'card'},form));
+  pie();
+}
+async function verificarAcceso(){
+  if(user.email&&user.email.toLowerCase()==='erikaxingu@outlook.com'){acceso={plan:'gratis',vence_en:'2099-12-31'};return true}
+  const{data}=await sb.from('librero_activadas').select('vence_en,plan').eq('correo',user.email.toLowerCase()).maybeSingle();
+  acceso=data||null;
+  return !!(data&&data.vence_en>=new Date().toISOString().slice(0,10));
+}
+function pantallaPago(){
+  $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=true;
+  $('#m').replaceChildren(el('section',{className:'card',style:'text-align:center'},
+    el('p',{className:'eyebrow',textContent:'Mi Librero'}),
+    el('h2',{textContent:acceso?'Tu suscripción venció':'Activa tu Mi Librero'}),
+    el('p',{textContent:'Paga con el mismo correo de tu cuenta y tu acceso se activa solo. Solo si pagaste con otro correo, avísanos a soporte.'}),
+    el('div',{className:'grid'},
+      el('div',{className:'card'},el('h3',{textContent:'Mensual'}),el('p',{className:'precio',textContent:'$79'}),el('p',{textContent:'MXN al mes'}),
+        PAGO_MENSUAL?el('a',{className:'btn primario',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'})),
+      el('div',{className:'card'},el('h3',{textContent:'Anual'}),el('p',{className:'precio',textContent:'$699'}),el('p',{textContent:'MXN al año · ahorras $249'}),
+        PAGO_ANUAL?el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'}):el('p',{textContent:'Pago en preparación: escríbenos a soporte.'}))),
+    el('div',{className:'acts',style:'justify-content:center'},
+      btn('Ya pagué, verificar',iniciar),
+      el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))));
+  pie();
+}
+function editBook(b){
+  const st=el('select',{},...['Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
+  const pct=el('input',{type:'number',min:0,max:100,value:b.pct||0});
+  const note=el('textarea',{rows:4,value:b.note||''});
+  st.value=b.status||'Por leer';
+  const d=$('#d');d.className='';
+  d.replaceChildren(el('h3',{textContent:b.title}),
+    el('label',{},'Estado',st),el('label',{},'Avance (%)',pct),el('label',{},'Mis notas',note),
+    el('div',{className:'acts'},
+      btn('Guardar',()=>{b.status=st.value;b.pct=st.value==='Leído'?100:Math.min(100,Math.max(0,+pct.value||0));
+        if(st.value==='Leído')b.done=b.done||new Date().getFullYear();else delete b.done;
+        b.note=note.value;save();d.close();render()},'primario'),
+      btn('Quitar de mi biblioteca',()=>{db.libros=db.libros.filter(x=>x!==b);save();d.close();render()}),
+      btn('Cerrar',()=>d.close())));
+  d.showModal();
+}
+function bookCard(b){
+  const mine=db.libros.find(x=>x.url===b.url);
+  const cover=el('div',{className:'cover'});cover.innerHTML=svgLibro;
+  if(b.cover&&b.cover.startsWith('https://')){
+    const i=el('img',{src:b.cover,alt:'',loading:'lazy'});i.onerror=()=>{cover.innerHTML=svgLibro};cover.replaceChildren(i);
+  }
+  return el('div',{className:'book'},cover,el('div',{},
+    el('b',{textContent:b.title}),el('div',{textContent:b.author||''}),
+    ...(mine&&view==='biblioteca'?[el('small',{textContent:(mine.status||'Por leer')+' · '+(mine.pct||0)+'%'}),el('progress',{max:100,value:mine.pct||0})]:[]),
+    el('div',{className:'acts'},
+      el('a',{className:'btn primario',textContent:'Leer',href:b.url,target:'_blank',rel:'noopener'}),
+      mine?btn(view==='biblioteca'?'Editar':'✓ Guardado',()=>editBook(mine))
+          :btn('+ Guardar',()=>{db.libros.push({...b,status:'Por leer',pct:0,note:''});save();render()}))));
+}
+function vistaExplorar(){
+  const i=el('input',{type:'search',value:q,placeholder:'Título, autor o tema'});
+  return [el('h2',{textContent:'Explorar'}),
+    el('form',{onsubmit:e=>{e.preventDefault();q=i.value.trim();search()}},i),
+    el('div',{className:'acts'},...Object.keys(SRC).map(s=>btn(s,()=>{source=s;search()},s===source?'on pill':'pill'))),
+    el('div',{className:'acts'},...['Poesía','Novela','Cuento','Historia','Filosofía','Teatro'].map(c=>btn(c,()=>{q=c;search()},'pill'))),
+    el('p',{textContent:msg}),...results.map(bookCard)];
+}
+function descargar(nombre,contenido,tipo='application/json'){
+  const a=el('a',{href:URL.createObjectURL(new Blob([contenido],{type:tipo})),download:nombre});a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function vistaBiblioteca(){
+  const year=new Date().getFullYear();
+  const read=db.libros.filter(b=>b.done===year).length;
+  const meta=el('input',{type:'number',min:1,value:db.meta||12,onchange:()=>{db.meta=Math.max(1,+meta.value||1);save();render()}});
+  const filtro=el('select',{},...['Todos','Por leer','Leyendo','Leído'].map(x=>new Option(x,x)));
+  filtro.value=db.prefs.filtro||'Todos';
+  filtro.onchange=()=>{db.prefs.filtro=filtro.value;save();render()};
+  const lista=db.libros.filter(b=>filtro.value==='Todos'||(b.status||'Por leer')===filtro.value);
+  const file=el('input',{type:'file',accept:'.json',onchange:async()=>{
+    try{const o=JSON.parse(await file.files[0].text());if(!valid(o))throw 0;
+      if(confirm('Esto reemplaza tu biblioteca. ¿Continuar?')){db={...db,...o};save();render()}
+    }catch(e){alert('Ese archivo no es un respaldo válido.')}}});
+  return [el('h2',{textContent:'Mi biblioteca'}),
+    el('section',{className:'card'},el('label',{},'Meta '+year+': '+read+' de '+(db.meta||12)+' libros leídos',
+      el('progress',{max:db.meta||12,value:read}),'Mi meta del año',meta)),
+    el('label',{},'Filtrar por estado',filtro),
+    ...(lista.length?lista.map(bookCard):[el('p',{textContent:db.libros.length?'Ningún libro en ese estado.':'Guarda libros desde Explorar y aparecerán aquí.'})]),
+    el('div',{className:'acts'},btn('Descargar respaldo',()=>descargar('mi-librero.json',JSON.stringify(db,null,2)))),
+    el('label',{},'Restaurar respaldo',file)];
+}
+async function vistaPerfil(){
+  const perfil=db.prefs.perfil||{};
+  const nombre=el('input',{type:'text',value:perfil.nombre||user.user_metadata?.nombre||'',placeholder:'Tu nombre completo'});
+  const ciudad=el('input',{type:'text',value:perfil.ciudad||'',placeholder:'Tu ciudad'});
+  const foto=el('input',{type:'file',accept:'image/*'});
+  const avatar=el('div',{className:'avatar',textContent:(nombre.value||'L').trim().charAt(0).toUpperCase()});
+  if(perfil.foto){const im=el('img',{className:'avatar',src:perfil.foto,alt:''});avatar.replaceChildren();avatar.append(im);avatar.style.padding='0'}
+  foto.onchange=()=>{
+    const f=foto.files[0];if(!f)return;
+    const img=new Image();img.onload=()=>{
+      const c=document.createElement('canvas');const s=Math.min(1,600/Math.max(img.width,img.height));
+      c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      db.prefs.perfil={...db.prefs.perfil,foto:c.toDataURL('image/jpeg',.78)};save();render();
+    };img.src=URL.createObjectURL(f);
+  };
+  const vence=acceso?.vence_en;
+  const suscripcion=acceso?.plan==='gratis'
+    ?el('p',{textContent:'👑 Tu acceso está activo'})
+    :el('p',{textContent:'Plan '+(acceso?.plan||'')+' · vence el '+vence});
+  const nodos=[el('h2',{textContent:'Perfil'}),
+    el('section',{className:'card'},avatar,
+      el('label',{},'Tu nombre completo',nombre),
+      el('label',{},'Ciudad',ciudad),
+      el('label',{},'Foto de perfil',foto),
+      el('div',{className:'acts'},btn('Guardar perfil',()=>{
+        if(!nombre.value.trim()){alert('Escribe tu nombre.');nombre.focus();return}
+        db.prefs.perfil={...db.prefs.perfil,nombre:nombre.value.trim(),ciudad:ciudad.value.trim()};
+        save();view='explorar';render();
+      },'primario'))),
+    el('section',{className:'card'},el('h3',{textContent:'Mi suscripción'}),suscripcion,
+      el('div',{className:'acts'},
+        ...(PAGO_ANUAL?[el('a',{className:'btn primario',href:PAGO_ANUAL,target:'_blank',rel:'noopener',textContent:'Pagar anual $699'})]:[]),
+        ...(PAGO_MENSUAL?[el('a',{className:'btn',href:PAGO_MENSUAL,target:'_blank',rel:'noopener',textContent:'Pagar mensual $79'})]:[]),
+        el('a',{className:'btn',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Soporte'}))),
+    el('section',{className:'card'},el('h3',{textContent:'🔓 Tu información es tuya'}),
+      el('p',{textContent:'No nos quedamos con tu información. Descárgala cuando quieras.'}),
+      el('div',{className:'acts'},btn('Descargar mi información (JSON)',()=>descargar('mi-librero-datos.json',JSON.stringify({cuenta:user.email,fecha:new Date().toISOString(),...db},null,2))))),
+    el('section',{className:'card'},el('h3',{textContent:'📱 Mi Librero en tu pantalla de inicio'}),
+      btn('Agregar a mi inicio',instalar)),
+    el('section',{className:'card',id:'resenaCard'},el('h3',{textContent:'Califica esta app'}),el('p',{textContent:'Cargando…'}))];
+  $('#m').replaceChildren(...nodos);pie();
+  // Reseña real: una por usuaria, editable, desaparece al enviar
+  const{data:miResena}=await sb.from('librero_resenas').select('*').eq('user_id',user.id).maybeSingle();
+  const card=$('#resenaCard');if(!card)return;
+  let estrellas=miResena?.estrellas||5,editando=!miResena;
+  function pintarResena(){
+    if(!editando){
+      card.replaceChildren(el('h3',{textContent:'Califica esta app'}),
+        el('p',{textContent:'¡Gracias por tu reseña! ★'}),
+        btn('Editar mi reseña',()=>{editando=true;pintarResena()}));
+      return;
+    }
+    const fila=el('div',{className:'estrellas'});
+    const pintarEstrellas=()=>fila.replaceChildren(...[1,2,3,4,5].map(n=>btn(n<=estrellas?'★':'☆',()=>{estrellas=n;pintarEstrellas()})));
+    pintarEstrellas();
+    const texto=el('textarea',{rows:3,maxlength:600,value:miResena?.texto||'',placeholder:'Cuéntanos tu experiencia (opcional)'});
+    const alias=el('input',{type:'text',maxlength:40,value:miResena?.alias_publico||'',placeholder:'Alias público (opcional)'});
+    const autoriza=el('input',{type:'checkbox',style:'width:auto;display:inline-block'});
+    autoriza.checked=!!miResena?.autoriza_publicar;
+    card.replaceChildren(el('h3',{textContent:'Califica esta app'}),fila,
+      el('label',{},'Tu reseña',texto),el('label',{},'Alias público',alias),
+      el('label',{style:'font-weight:400'},autoriza,' Autorizo publicar mi reseña con ese alias.'),
+      el('div',{className:'acts'},btn('Enviar mi reseña',async()=>{
+        const{error}=await sb.from('librero_resenas').upsert({user_id:user.id,estrellas,texto:texto.value.trim()||null,alias_publico:alias.value.trim()||null,autoriza_publicar:autoriza.checked,actualizada_en:new Date().toISOString()});
+        if(error){alert('No se pudo guardar tu reseña. Intenta de nuevo.');return}
+        editando=false;await cargarResenas();pintarResena();
+      },'primario')));
+  }
+  pintarResena();
+}
+const iconos={explorar:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="12"/><path d="M30 30l11 11" stroke="#c9a24b" stroke-linecap="round"/></svg>',
+biblioteca:svgLibro,
+perfil:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="16" r="8"/><path d="M8 42c3-9 9-13 16-13s13 4 16 13" stroke="#e58aa5"/></svg>'};
+function render(){
+  if(!user){landing();return}
+  $('#salirBtn').hidden=false;$('#asistenteBtn').hidden=false;
+  const nombre=(db.prefs.perfil?.nombre||user.user_metadata?.nombre||'').trim().split(' ')[0];
+  const tabs=el('nav',{className:'tabs'},
+    ...[['explorar','Explorar'],['biblioteca','Mi biblioteca'],['perfil','Perfil']].map(([k,t])=>{
+      const b=btn('',()=>{view=k;render()},k===view?'on':'');
+      b.innerHTML=iconos[k]+'<span>'+t+'</span>';return b;
+    }));
+  tabs.style.gridTemplateColumns='repeat(3,1fr)';
+  const saludo=view==='explorar'?el('section',{className:'card'},
+    el('h2',{textContent:nombre?'Hola, '+nombre+' 👋':'Hola 👋'}),
+    el('p',{textContent:'¿Qué vas a leer hoy?'})):null;
+  const cuerpo=view==='explorar'?vistaExplorar():view==='biblioteca'?vistaBiblioteca():[];
+  $('#m').replaceChildren(el('div',{id:'guardado'}),tabs,...(saludo?[saludo]:[]),...cuerpo);
+  if(view==='perfil'){vistaPerfil().then(()=>{const mm=$('#m');mm.prepend(el('div',{id:'guardado'}),tabs)})}
+  pie();
+  if(view==='explorar'&&!results.length&&!msg)search();
+}
+$('#salirBtn').onclick=async()=>{
+  await subirNube();
+  try{localStorage.removeItem(cacheKey())}catch(e){}
+  await sb.auth.signOut();user=null;acceso=null;db={libros:[],meta:12,prefs:{}};results=[];msg='';
+  await cargarResenas();landing();
+};
+/* Asistente: buhita lectora, sin IA externa */
+function abrirAsistente(){
+  const d=$('#d');d.className='';
+  const buscar=el('input',{type:'search',placeholder:'Busca un módulo o un libro de tu biblioteca'});
+  const resultados=el('div',{});
+  const modulos=[['explorar','Explorar','Descubre libros nuevos'],['biblioteca','Mi biblioteca','Tus libros y tu meta'],['perfil','Perfil','Tu cuenta y tu suscripción']];
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  function pintar(){
+    const t=norm(buscar.value.trim());
+    const mods=modulos.filter(([k,n,des])=>!t||norm(n+' '+des).includes(t));
+    const libros=db.libros.filter(b=>!t||norm(b.title+' '+(b.author||'')).includes(t)).slice(0,8);
+    resultados.replaceChildren(
+      ...mods.map(([k,n,des])=>el('div',{className:'card'},el('b',{textContent:n}),el('p',{textContent:des}),btn('Abrir ›',()=>{view=k;d.close();render()}))),
+      ...libros.map(b=>el('div',{className:'card'},el('b',{textContent:b.title}),el('p',{textContent:b.author||''}),
+        el('div',{className:'acts'},el('a',{className:'btn primario',href:b.url,target:'_blank',rel:'noopener',textContent:'Leer'}),btn('Editar',()=>{d.close();editBook(b)})))));
+    if(!mods.length&&!libros.length)resultados.replaceChildren(el('p',{textContent:'Sin resultados. Prueba con otra palabra.'}));
+  }
+  buscar.oninput=pintar;
+  const respuestas=['Te recomiendo este libro, me encantó: ','¿Ya leíste este clásico? Te lo comparto: ','Para nuestro club de lectura propongo: ','Gracias por la recomendación, lo agrego a mi biblioteca.'];
+  const texto=el('textarea',{rows:3,placeholder:'Elige una respuesta rápida y aquí la editas antes de enviarla.'});
+  const cab=el('div',{style:'display:flex;gap:14px;align-items:center'});
+  const buho=el('div',{style:'width:88px;flex:none'});buho.innerHTML=buhita;
+  cab.append(buho,el('div',{},el('h2',{textContent:'Tu buhita asistente'}),el('p',{textContent:'Búsqueda rápida y respuestas listas para WhatsApp. Tú eliges, editas y envías.'})));
+  d.replaceChildren(btn('✕',()=>d.close(),'cerrarX'),cab,
+    el('h3',{textContent:'🔎 Búsqueda rápida'}),buscar,resultados,
+    el('h3',{textContent:'Respuestas rápidas'}),
+    el('div',{className:'acts'},...respuestas.map((r,i)=>btn(['Recomendar un libro','Compartir un clásico','Proponer para el club','Gracias'][i],()=>{texto.value=r}))),
+    texto,
+    el('div',{className:'acts'},
+      btn('Copiar mensaje',async()=>{try{await navigator.clipboard.writeText(texto.value);alert('Mensaje copiado ✓')}catch(e){texto.select()}}),
+      el('a',{className:'btn primario',href:'https://wa.me/?text='+E(texto.value),target:'_blank',rel:'noopener',textContent:'Enviar por WhatsApp',onclick:e=>{e.currentTarget.href='https://wa.me/?text='+E(texto.value)}})),
+    el('h3',{textContent:'Preguntas frecuentes'}),
+    el('details',{},el('summary',{textContent:'¿Cómo guardo un libro?'}),el('p',{textContent:'En Explorar toca “+ Guardar” y aparecerá en Mi biblioteca.'})),
+    el('details',{},el('summary',{textContent:'¿Dónde leo el libro?'}),el('p',{textContent:'Al tocar Leer se abre en su sitio original: Project Gutenberg, Open Library o Wikisource.'})),
+    el('details',{},el('summary',{textContent:'¿Mi biblioteca se guarda sola?'}),el('p',{textContent:'Sí, se respalda automáticamente en tu cuenta. Arriba verás “Guardado en la nube ✓”.'})),
+    el('details',{},el('summary',{textContent:'Pagué y no se activó mi acceso'}),el('p',{textContent:'Si pagaste con otro correo distinto al de tu cuenta, escríbenos a soporte y lo activamos.'})),
+    el('div',{className:'acts'},
+      el('a',{className:'btn primario',href:SOPORTE,target:'_blank',rel:'noopener',textContent:'💬 Hablar con Soporte'}),
+      btn('Cerrar',()=>d.close())));
+  pintar();d.showModal();
+}
+/* Botón flotante arrastrable abajo, izquierda ↔ derecha */
+(function(){
+  const b=$('#asistenteBtn');let sx=0,ox=0,drag=false,moved=false;
+  try{const p=parseFloat(localStorage.getItem('librero_buho_x'));if(!isNaN(p)){b.style.left=Math.max(8,Math.min(innerWidth-86,p*innerWidth))+'px';b.style.right='auto'}}catch(e){}
+  b.addEventListener('pointerdown',e=>{drag=true;moved=false;sx=e.clientX;ox=b.getBoundingClientRect().left;b.setPointerCapture(e.pointerId)});
+  b.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx;if(Math.abs(dx)>7)moved=true;
+    if(moved){b.style.left=Math.max(8,Math.min(innerWidth-86,ox+dx))+'px';b.style.right='auto'}});
+  b.addEventListener('pointerup',()=>{drag=false;
+    try{localStorage.setItem('librero_buho_x',String(b.getBoundingClientRect().left/innerWidth))}catch(e){}
+    if(!moved)abrirAsistente()});
+})();
+async function iniciar(){
+  const{data}=await sb.auth.getSession();
+  user=data.session?.user||null;
+  await cargarResenas();
+  if(!user){landing();return}
+  if(!(await verificarAcceso())){pantallaPago();return}
+  await bajarNube();
+  render();
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+iniciar();
+</script>
+</body>
+</html>
